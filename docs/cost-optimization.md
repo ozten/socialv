@@ -96,6 +96,36 @@ Saturday Wash, 42.5 seconds: $34.07 through the gateway (11 takes, 72
 generated seconds, of which 24 seconds were the redo) plus $0.75 for five
 reference images. Renders took 4 to 9 minutes per take, one at a time.
 
+## Other video models to test
+
+Prices from fal's own model pages, read 2026-12-16. The test case is scene 6:
+7 seconds, the presenter and the bottle held by reference images, speaking in
+sync with a reference recording.
+
+| Model (fal) | Per second | Scene 6 | 48 s of takes | Reference images and audio |
+|---|---|---|---|---|
+| Seedance 2.5 (today) | $0.473 at 720p | $3.31 | $22.70 | both |
+| Seedance 2.5 Flash | $0.302 at 720p | $2.12 | $14.52 | both |
+| Wan 3.0 | $0.10 at 720p | $0.70 | $4.80 | both, per fal's overview page only |
+| MiniMax H3 Max | $0.08 at 768p | $0.56 | $3.84 | both; reference tokens past 4,096 cost extra |
+| MiniMax H3 | $0.06 at 768p | $0.42 | $2.88 | both; $0.08 per image after the fifth |
+
+Lip sync to a reference recording is not promised on any of these pages; the
+test has to show it. LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
+
+Run locally, on a Mac Studio (M2 Max, 30 GPU cores, 64 GB) or a Jetson AGX
+Orin 64 GB. We found no published timing for either machine.
+
+| Model | Licence | Sound | References | Evidence |
+|---|---|---|---|---|
+| FastMetal-5B (Wan 2.2, 3 steps) | Apache 2.0 | no | none, text only | M4 Max: 81 frames at 704x1280 in 151 s, 9.3 GiB (its developers) |
+| LTX-2.5 (22B) | free under $10M revenue | yes | first frame | M1 Max 64 GB: 5 s at 768x448 in 105 s (second hand); 66 GiB download; needs CUDA 12.7 or a community Mac port |
+| Wan 2.2 TI2V-5B | Apache 2.0 | no | first frame | M3 Max 64 GB: 5 s at 720p in 96 min, 57 GB peak (one blog) |
+| SkyReels V3 | own licence, not read | audio in (avatar model) | 1 to 4 images | CUDA only; no Mac or Jetson evidence |
+| MiniMax H3 (33B) | excludes the US, EU, UK and South Korea | yes | images, video, audio | ruled out locally by its licence in those places |
+
+None of the model pages mentions the Jetson or ARM64.
+
 ## Ideas not tried yet
 
 - **Flash tier for hands-only takes.** About 36% cheaper per second. Worth
