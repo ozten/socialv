@@ -457,6 +457,15 @@ folders.
 | Scene | Reference scene, storyboard entry, prompt, versions with scorecards | Approve the cost; pick a version; re-render with notes; drop |
 | Cut | The assembled piece | Accept; send scenes back; mark gold |
 
+**Built so far.** Home lists the decisions that are waiting. Each decision has
+a page at `/approve/<run>/<gate>` (`src/review/approvals.ts`): for a spend, the
+total cost, the time, the inputs, the current take and, after approval,
+progress and the results. It offers the button only when the requests on disk
+have the digests the packet lists, so what is shown is what is approved. The
+packet on the board holds what the gateway checks and a link to this page.
+Approving only some of the items is not offered here yet: a take that is left
+out fails its task and the final review never opens.
+
 **How the app and the board relate.** The app never does work itself. Each
 action becomes a message on the board, and the conductor and workers act on
 the board as they do now.

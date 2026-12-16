@@ -47,7 +47,7 @@ test(
     expect(others).toHaveLength(0);
     expect(packet!.text).toContain("@local ");
     expect(packet!.text).toContain("A TALE OF A LIGHTHOUSE KEEPER'S FIRST DAY OFF");
-    expect(packet!.text).toContain("http://review.test/runs/happy/review/review-1.html");
+    expect(packet!.text).toContain(`http://review.test/approve/happy/${gate.id}`);
     expect(packet!.text).toContain("`revise: <notes>`");
     expect(packet!.mentions?.some((m) => m.handle === "local")).toBe(true);
     // finish is not created before the gate is approved
@@ -174,7 +174,7 @@ test(
     expect(tasks.gates).toHaveLength(2);
     const [packet] = await conductorReplies(gate2.id);
     expect(packet!.text).toContain("(MAKE IT ABOUT CATS)");
-    expect(packet!.text).toContain("review-2.html");
+    expect(packet!.text).toContain(`http://review.test/approve/${run}/${gate2.id}`);
     const receipt = (await conductorReplies(gate1.id)).at(-1)!;
     expect(receipt.text).toContain("revise: make it about cats");
 

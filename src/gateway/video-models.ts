@@ -15,6 +15,8 @@ import {
 } from "./prices.ts";
 
 interface VideoModel {
+  /** What people call it. */
+  name: string;
   /** The one resolution we generate at: 720p, or the nearest the model has. */
   resolution: string;
   /** Seedance takes the duration as a string, the others as a number. */
@@ -29,6 +31,7 @@ interface VideoModel {
 const SEEDANCE_OPTIONS = ["task", "generate_audio", "bitrate_mode", "codec", "output_format"];
 const REFERENCES: FileField[] = ["reference_image_urls", "reference_audio_urls"];
 const H3: VideoModel = {
+  name: "MiniMax H3",
   resolution: "768P",
   durationAs: "number",
   seconds: [5, 15],
@@ -39,6 +42,7 @@ const H3: VideoModel = {
 
 const MODELS: Record<string, VideoModel> = {
   [SEEDANCE_REFERENCE]: {
+    name: "Seedance 2.5",
     resolution: "720p",
     durationAs: "string",
     seconds: [4, 30],
@@ -47,6 +51,7 @@ const MODELS: Record<string, VideoModel> = {
     maxImages: 50,
   },
   [SEEDANCE_IMAGE]: {
+    name: "Seedance 2.5 (from a first frame)",
     resolution: "720p",
     durationAs: "string",
     seconds: [4, 30],
@@ -55,6 +60,7 @@ const MODELS: Record<string, VideoModel> = {
     maxImages: 0,
   },
   [SEEDANCE_FLASH_REFERENCE]: {
+    name: "Seedance 2.5 Flash",
     resolution: "720p",
     durationAs: "string",
     seconds: [4, 30],
@@ -63,6 +69,7 @@ const MODELS: Record<string, VideoModel> = {
     maxImages: 10,
   },
   [WAN_REFERENCE]: {
+    name: "Wan 3.0",
     resolution: "720p",
     durationAs: "number",
     seconds: [2, 30],
@@ -71,8 +78,13 @@ const MODELS: Record<string, VideoModel> = {
     maxImages: 10,
   },
   [H3_REFERENCE]: H3,
-  [H3_MAX_REFERENCE]: H3,
+  [H3_MAX_REFERENCE]: { ...H3, name: "MiniMax H3 Max" },
 };
+
+/** The model's name for people, or the endpoint when we do not know it. */
+export function modelName(endpoint: string): string {
+  return Object.hasOwn(MODELS, endpoint) ? MODELS[endpoint]!.name : endpoint;
+}
 
 const COMMON = ["prompt", "duration", "resolution", "aspect_ratio", "seed"];
 

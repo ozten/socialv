@@ -59,6 +59,8 @@ export interface GateNode {
   needs: string[];
   title: string;
   summary: string;
+  /** One line that says how much and how many, beside the title. Read when the gate opens. */
+  headline?(ctx: RunContext): Promise<string>;
   /** Stages redone, with the owner's notes, on `revise`. */
   rework: string[];
   /** The numbered items shown in the packet and on the review page. */

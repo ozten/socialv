@@ -4,7 +4,7 @@ socialv makes short social videos with a team of agents. A deterministic
 TypeScript conductor runs the pipeline as tasks on an
 [Openboard](https://www.npmjs.com/package/openboardlol) board; tool workers and
 language-model roles claim those tasks, ask each other questions in task
-threads, and the owner approves each gate by replying on the board. Workers
+threads, and the owner approves each gate on a local page, or by replying on the board. Workers
 sleep until there is work, so an idle pipeline makes no model calls. See the
 [product requirements](docs/prd.md) and the
 [engineering design](docs/engineering-design.md).
@@ -25,10 +25,9 @@ bin/socialv up --run demo-1   # board, review server, workers and the conductor
 ```
 
 `up` starts a local board if none answers at `BOARD_URL`, then prints the
-board's URL and the review server's URL. Open the board's web page, go to the
-`approvals/demo-1` channel, open the gate's review page from the packet, and reply
-in the gate's thread with `approve`, `approve 1,3`, `revise: <notes>` or
-`reject: <reason>`. Ctrl-C stops everything `up` started.
+board's URL and the review server's URL. Open the review server's home page and
+decide there, or reply in the gate's thread in the board's `approvals/demo-1`
+channel with `approve`, `approve 1,3`, `revise: <notes>` or `reject: <reason>`. Ctrl-C stops everything `up` started.
 
 `bin/socialv --help` lists the other commands (`conductor`, `worker`,
 `mentions`, `notify`, `step`, `review`).
@@ -102,11 +101,23 @@ spending. Every attempt is recorded in `runs/<run>/ledger.db` and
 `runs/<run>/manifests/cost_log.csv`. Set `SOCIALV_TRANSCRIBER=fake` to
 transcribe without the network (the default under `SOCIALV_RUNTIME=fake`).
 
+## Approving
+
+Open `http://127.0.0.1:7979/`. "Waiting for you" lists the decisions, and each
+opens a page with the cost, the expected time (from past renders), the
+pictures and sound that go in, the take you have now, and the button. After a
+spend is approved the same page shows progress and then the videos. The exact
+request the gateway checks is folded away under "Exact requests".
+
+The page posts your decision in the gate's thread on the board, so replying
+there works too. The server answers only on this computer, and anyone or
+anything using this computer can press its buttons.
+
 ## Telegram notifications
 
 `up` can message you on Telegram when an approval is waiting, a stage has
 failed for good, or a reply of yours was not counted. It only sends; you still
-decide on the board. Put two lines in this repository's `.env` (or in
+decide on the approval page or the board. Put two lines in this repository's `.env` (or in
 `<project>/secrets.env`):
 
 ```sh
@@ -118,8 +129,9 @@ Open a chat with the bot and press Start once, since a bot cannot write first.
 Then check it with `SOCIALV_PROJECT_DIR=projects/<project> bin/socialv notify --test`.
 An existing bot can be reused: socialv never reads the bot's incoming
 messages, so it does not interfere with the program that does. Messages hold
-the review's title or the alert's text and a link to the thread, and they pass
-through Telegram's servers. The link opens only where the board is reachable.
+the review's title and cost, or the alert's text, and a link, and they pass
+through Telegram's servers. An approval's link opens only on the computer that
+runs socialv, and an alert's only where the board is reachable.
 
 ## Using a network board
 

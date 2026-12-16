@@ -13,8 +13,9 @@ import { connect } from "../board/connect.ts";
 import { formatGateDecision, parseGateReply, reviseShots, type GateDecision } from "../board/gate.ts";
 import { gatesChannel, STUDIO } from "../channels.ts";
 import type { Config } from "../config.ts";
+import { allowed, APPROVAL_JS, approvalHtml, findGate, homeHtml, inboxHtml, loadApproval, versionOf, waitingGates, type Approval } from "./approvals.ts";
 import { loadProject, PROJECT_JS, projectHtml } from "./project.ts";
-import { documentHtml, encodePath, escapeHtml, formatBytes } from "./html.ts";
+import { documentHtml, encodePath, escapeHtml, fileKind, formatBytes } from "./html.ts";
 
 export { writeGatePage } from "./page.ts";
 
@@ -104,6 +105,9 @@ async function handle(config: Config, runsRoot: string, req: IncomingMessage, re
     if (segments?.length === 4 && segments[0] === "api" && segments[1] === "runs" && segments[3] === "decision") {
       return postDecision(config, segments[2]!, req, res);
     }
+    if (segments?.length === 5 && segments[0] === "api" && segments[1] === "approvals" && segments[4] === "decision") {
+      return postApproval(config, segments[2]!, segments[3]!, req, res);
+    }
   }
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
@@ -114,21 +118,33 @@ async function handle(config: Config, runsRoot: string, req: IncomingMessage, re
   if (segments.length === 2 && segments[0] === "app" && segments[1] === "project.js") {
     return send(res, req, 200, "text/javascript; charset=utf-8", PROJECT_JS);
   }
+  if (segments.length === 2 && segments[0] === "app" && segments[1] === "approval.js") {
+    return send(res, req, 200, "text/javascript; charset=utf-8", APPROVAL_JS);
+  }
+  if (segments.length === 3 && segments[0] === "approve") return approvalPage(config, segments[1]!, segments[2]!, req, res);
+  if (segments.length === 4 && segments[0] === "api" && segments[1] === "approvals") {
+    const approval = await approvalOf(config, segments[2]!, segments[3]!);
+    if (!approval) return sendJson(res, req, 404, { error: "no such approval" });
+    return sendJson(res, req, 200, { state: approval.gate.state, version: versionOf(approval) });
+  }
   if (segments.length === 3 && segments[0] === "api" && segments[1] === "runs") {
     return sendJson(res, req, 200, await gateState(config, segments[2]!));
   }
-  // The reference video lives beside the runs, in the project's `source` folder. Nothing else there is served.
+  // The reference video and the pictures sent with requests live beside the runs, in the project's `source`
+  // and `assets` folders. Nothing else there is served, and from `assets` only media.
   if (segments[0] === "project") {
     const rest = segments.slice(1);
-    if (rest[0] !== "source" || rest.length < 2 || rest.includes("")) return notFound(req, res);
-    const real = await resolveInside(path.join(config.projectDir, "source"), rest.slice(1));
+    const folder = rest[0];
+    if ((folder !== "source" && folder !== "assets") || rest.length < 2 || rest.includes("")) return notFound(req, res);
+    if (folder === "assets" && !["image", "audio", "video"].includes(fileKind(rest.at(-1)!))) return notFound(req, res);
+    const real = await resolveInside(path.join(config.projectDir, folder), rest.slice(1));
     if (!real) return notFound(req, res);
     const info = await stat(real);
     if (!info.isFile()) return notFound(req, res);
     return serveFile(real, info.size, info.mtime, req, res);
   }
 
-  if (segments.length === 0) return listRuns(runsRoot, req, res);
+  if (segments.length === 0) return listRuns(config, runsRoot, req, res);
   if (segments[0] !== "runs") return notFound(req, res);
   if (segments.length === 1) return redirect(res, "/");
 
@@ -201,7 +217,10 @@ interface GateView {
   error?: string;
 }
 
-/** Where the run's approval stands, from the board. */
+/** The gate the project page decides. Other gates have their own page: this one must never act on them. */
+const ANALYSIS_GATE = "blueprint-review";
+
+/** Where the approval of the run's analysis stands, from the board. */
 export async function gateState(config: Config, run: string): Promise<GateView> {
   if (!/^[A-Za-z0-9._-]+$/.test(run)) return { state: "unknown", error: "no such run" };
   try {
@@ -209,7 +228,7 @@ export async function gateState(config: Config, run: string): Promise<GateView> 
     const page = await board.tasks.list({ channel: gatesChannel(run), state: "all", limit: 100 });
     const gates = page.tasks
       .map(({ root }) => ({ root, rev: Number(root.labels?.rev) || 1 }))
-      .filter(({ root }) => root.labels?.kind === "gate" && !root.deleted_at)
+      .filter(({ root }) => root.labels?.kind === "gate" && root.labels.stage === ANALYSIS_GATE && !root.deleted_at)
       .sort((a, b) => b.rev - a.rev);
     const latest = gates[0];
     if (!latest) return { state: "running" };
@@ -248,6 +267,81 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+type Fail = (status: number, error: string) => void;
+
+/** The JSON a decision button sent, or null once `fail` has answered. Only a page this server served may send one. */
+async function readDecision(req: IncomingMessage, fail: Fail): Promise<Record<string, unknown> | null> {
+  const no = (status: number, error: string) => (fail(status, error), null);
+  const host = req.headers.host ?? "";
+  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return no(403, "this server answers only on this machine");
+  if (req.headers.origin !== `http://${host}`) return no(403, "decisions are accepted only from this app's own pages");
+  if (!/^application\/json\b/.test(req.headers["content-type"] ?? "")) return no(415, "send JSON");
+  const raw = await readBody(req);
+  if (raw === null) return no(413, "too large");
+  try {
+    const body: unknown = JSON.parse(raw);
+    if (body && typeof body === "object") return body as Record<string, unknown>;
+  } catch {
+    // Answered below.
+  }
+  return no(400, "not JSON");
+}
+
+/** Posts the decision in the gate's thread as `studio`. The same decision sent twice is one reply. */
+async function replyAsStudio(config: Config, gate: string, decision: GateDecision): Promise<void> {
+  const text = formatGateDecision(decision);
+  const id = `studio-${createHash("sha256").update(`${gate}\n${text}`).digest("hex").slice(0, 40)}`;
+  await connect(config, STUDIO).reply(gate, { text, id });
+}
+
+// ----- One approval -----
+
+const SAFE = /^[A-Za-z0-9._-]+$/;
+
+async function approvalOf(config: Config, run: string, id: string): Promise<Approval | null> {
+  if (!SAFE.test(run) || !SAFE.test(id)) return null;
+  const gate = await findGate(config, run, id);
+  return gate ? loadApproval(config, gate) : null;
+}
+
+async function approvalPage(config: Config, run: string, id: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  let approval: Approval | null;
+  try {
+    approval = await approvalOf(config, run, id);
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    return send(res, req, 502, "text/html; charset=utf-8", documentHtml("Cannot load", `<h1>This approval cannot be loaded</h1><p>${escapeHtml(why)}</p>`));
+  }
+  if (!approval) return notFound(req, res);
+  // The analysis is decided scene by scene, on its own page. A 302: which page decides it is ours to change.
+  if (approval.gate.stage === ANALYSIS_GATE) {
+    commonHeaders(res);
+    return void res.writeHead(302, { Location: `/runs/${encodeURIComponent(run)}/`, "Content-Length": "0" }).end();
+  }
+  return send(res, req, 200, "text/html; charset=utf-8", approvalHtml(config, approval));
+}
+
+async function postApproval(config: Config, run: string, id: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const fail: Fail = (status, error) => sendJson(res, req, status, { error });
+  const body = await readDecision(req, fail);
+  if (!body) return;
+  const note = typeof body.note === "string" ? body.note.trim() : "";
+  let decision: GateDecision;
+  if (body.kind === "approve") decision = { kind: "approve", items: null };
+  else if (body.kind === "revise" && note) decision = { kind: "revise", notes: note };
+  else if (body.kind === "reject" && note) decision = { kind: "reject", reason: note.replace(/\s+/g, " ") };
+  else return fail(400, "unknown decision, or no reason given");
+
+  // Read again: what the owner saw must still be what is waiting.
+  const approval = await approvalOf(config, run, id);
+  if (!approval || approval.gate.stage === ANALYSIS_GATE) return fail(404, "no such approval");
+  if (approval.gate.state !== "waiting") return fail(409, "this is no longer waiting for a decision: reload the page");
+  if (!approval.gate.packet || body.packet !== approval.gate.packet.id) return fail(409, "this page is out of date: reload it");
+  if (!allowed(approval, decision.kind)) return fail(409, approval.problem ?? "that cannot be done here");
+  await replyAsStudio(config, approval.gate.id, decision);
+  return sendJson(res, req, 200, { ok: true });
+}
+
 /**
  * Records the owner's decision on the board, as a reply in the gate's thread
  * from the `studio` profile. The conductor acts on that reply; this server
@@ -255,19 +349,8 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
  */
 async function postDecision(config: Config, run: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const fail = (status: number, error: string) => sendJson(res, req, status, { error });
-  const host = req.headers.host ?? "";
-  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return fail(403, "this server answers only on this machine");
-  if (req.headers.origin !== `http://${host}`) return fail(403, "decisions are accepted only from this app's own pages");
-  if (!/^application\/json\b/.test(req.headers["content-type"] ?? "")) return fail(415, "send JSON");
-
-  const raw = await readBody(req);
-  if (raw === null) return fail(413, "too large");
-  let body: { gate?: unknown; kind?: unknown; shots?: unknown; reason?: unknown };
-  try {
-    body = JSON.parse(raw) as typeof body;
-  } catch {
-    return fail(400, "not JSON");
-  }
+  const body = await readDecision(req, fail);
+  if (!body) return;
 
   let decision: GateDecision;
   let summary: string;
@@ -295,9 +378,7 @@ async function postDecision(config: Config, run: string, req: IncomingMessage, r
   if (view.state !== "waiting" || !view.gate) return fail(409, "nothing is waiting for a decision on this run");
   if (body.gate !== view.gate.id) return fail(409, "this page is out of date: reload it");
 
-  const text = formatGateDecision(decision);
-  const id = `studio-${createHash("sha256").update(`${view.gate.id}\n${text}`).digest("hex").slice(0, 40)}`;
-  await connect(config, STUDIO).reply(view.gate.id, { text, id });
+  await replyAsStudio(config, view.gate.id, decision);
   return sendJson(res, req, 200, { ok: true, summary });
 }
 
@@ -387,7 +468,7 @@ function redirect(res: ServerResponse, location: string): void {
 
 // ---------------------------------------------------------------- listings
 
-async function listRuns(runsRoot: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function listRuns(config: Config, runsRoot: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
   let runs: Array<{ name: string; mtime: Date; gates: number }> = [];
   try {
     for (const entry of await readdir(runsRoot, { withFileTypes: true })) {
@@ -407,10 +488,15 @@ async function listRuns(runsRoot: string, req: IncomingMessage, res: ServerRespo
         `<span class="size">${r.gates} gate page${r.gates === 1 ? "" : "s"} · ${escapeHtml(r.mtime.toISOString().slice(0, 16).replace("T", " "))}</span></li>`,
     )
     .join("\n");
-  const body = `<h1>Runs</h1>
-<p class="muted">${escapeHtml(runsRoot)}</p>
-${runs.length ? `<ul class="files">\n${rows}\n</ul>` : `<p>No runs yet.</p>`}`;
-  send(res, req, 200, "text/html; charset=utf-8", documentHtml("Runs · socialv review", body));
+  let inbox: string;
+  try {
+    const gates = (await Promise.all(runs.filter((r) => SAFE.test(r.name)).map((r) => waitingGates(config, r.name)))).flat();
+    inbox = inboxHtml(await Promise.all(gates.map((g) => loadApproval(config, g))));
+  } catch (error) {
+    inbox = `<p class="warn">Cannot reach the board, so decisions that are waiting are not shown: ${escapeHtml(error instanceof Error ? error.message : String(error))}</p>`;
+  }
+  const list = runs.length ? `<ul class="files">\n${rows}\n</ul>` : `<p>No runs yet.</p>`;
+  send(res, req, 200, "text/html; charset=utf-8", homeHtml(inbox, list));
 }
 
 async function gatePages(runPath: string): Promise<string[]> {

@@ -3,6 +3,7 @@ import { BoardError, MAX_TASKS_PER_BATCH, type Board, type Message, type TaskInB
 import { earlyNotice, formatGateDecision, packetIndex, parseGateReply, REPLY_FORMS, type GateDecision } from "../board/gate.ts";
 import { gatesChannel, ALERTS, spendChannel, statusChannel, STUDIO, workChannel } from "../channels.ts";
 import { handleOf, runDir, type Config } from "../config.ts";
+import { approvalPath } from "../review/html.ts";
 import { writeGatePage } from "../review/page.ts";
 import type { GateItem } from "../review/types.ts";
 import { formatBrief, parseBrief } from "../schemas/brief.ts";
@@ -595,7 +596,8 @@ export class RunDriver {
 
   private async postPacket(rec: Rec, node: GateNode, keyBase: string): Promise<void> {
     const items = await this.gateItems(node);
-    const relative = await writeGatePage(this.ctx.runDir, {
+    const headline = node.headline ? ` ${await node.headline(this.ctx)}` : "";
+    await writeGatePage(this.ctx.runDir, {
       run: this.run,
       gate: this.gateId(node, rec.rev),
       title: node.title,
@@ -604,23 +606,24 @@ export class RunDriver {
       threadId: rec.msg.id,
       threadUrl: `${this.config.boardUrl.replace(/\/+$/, "")}/?board=${encodeURIComponent(this.config.boardName)}&channel=${encodeURIComponent(gatesChannel(this.run))}&thread=${encodeURIComponent(rec.msg.id)}`,
     });
-    const link = this.pageLink(relative);
+    const link = this.pageLink(rec);
     const packet = (lines: string[]) =>
       [
-        `@${this.config.owner} **${node.title}** (revision ${rec.rev})`,
+        `@${this.config.owner} **${node.title}** (revision ${rec.rev})${headline}`,
+        "",
+        `Review page: ${link}`,
         "",
         node.summary,
         "",
         ...lines,
         "",
-        `Review page: ${link}`,
-        "",
-        `Reply in this thread with one of:`,
+        `Decide on the review page, or reply in this thread with one of:`,
         "",
         REPLY_FORMS,
       ].join("\n");
     const line = (item: GateItem, max: number) => {
-      const body = item.text !== undefined && max > 0 ? `: ${clip(item.text, max)}` : "";
+      const said = item.packet ?? item.text;
+      const body = said !== undefined && max > 0 ? `: ${clip(said, max)}` : "";
       const file = item.file ? ` (\`${item.file}\`)` : "";
       return `${item.n}. **${item.label}**${file}${body}`;
     };
@@ -641,12 +644,13 @@ export class RunDriver {
     await this.blockGate(rec);
   }
 
-  private pageLink(relative: string): string {
-    return `${this.config.reviewUrl.replace(/\/+$/, "")}/runs/${this.run}/${relative.split("\\").join("/")}`;
+  /** The app's page for deciding this gate. */
+  private pageLink(rec: Rec): string {
+    return `${this.config.reviewUrl.replace(/\/+$/, "")}${approvalPath(this.run, rec.msg.id)}`;
   }
 
   private openedStatus(rec: Rec, node: GateNode): Promise<void> {
-    const link = this.pageLink(`review/${this.gateId(node, rec.rev)}.html`);
+    const link = this.pageLink(rec);
     return this.status(`${node.name}-r${rec.rev}-opened`, `Gate ${node.name} (revision ${rec.rev}) is open: ${node.title}. ${link}`);
   }
 

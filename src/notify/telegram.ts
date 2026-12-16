@@ -89,12 +89,12 @@ export function notificationFor(config: Config, channel: string, message: Messag
     .split(/\n\s*\n/)[0]!
     .replace(/\*\*|`/g, "")
     .trim();
-  const isPacket = /^Review page: /m.test(message.text);
-  const head = channel === ALERTS ? "Alert" : isPacket ? "Waiting for your decision" : "About your reply";
+  const review = /^Review page: (https?:\/\/\S+)$/m.exec(message.text)?.[1];
+  const head = channel === ALERTS ? "Alert" : review ? "Waiting for your decision" : "About your reply";
   const url = new URL(config.boardUrl);
   url.search = new URLSearchParams({ board: config.boardName, channel, thread: message.thread_id }).toString();
   const where = channel === ALERTS ? config.boardName : `${config.boardName}, ${channel.slice(channel.indexOf("/") + 1)}`;
-  return `${head} (${where})\n\n${lead.length > 1000 ? `${lead.slice(0, 999)}…` : lead}\n\n${url}`;
+  return `${head} (${where})\n\n${lead.length > 1000 ? `${lead.slice(0, 999)}…` : lead}\n\n${channel !== ALERTS && review ? review : url}`;
 }
 
 export interface NotifyOptions {

@@ -74,7 +74,7 @@ describe("socialv CLI", () => {
 
     const res = await fetch(`${url}/`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain("<h1>Runs</h1>");
+    expect(await res.text()).toContain("<h1>Waiting for you</h1>");
 
     const exited = new Promise<number | null>((resolve) => child.once("exit", (code) => resolve(code)));
     child.kill("SIGTERM");

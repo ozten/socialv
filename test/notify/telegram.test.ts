@@ -36,7 +36,7 @@ test("forwards packets, notices and alerts for the owner, and nothing else; a re
   await tb.as("toy-writer").post("alerts", "@local not from our code");
   await conductor.post("progress/r1", "@local milestone");
   await conductor.reply(gate, earlyNotice("local"));
-  await conductor.reply(gate, "@local **Take review: t1** (revision 1)\n\nSummary\n\n1. private detail\n\nReview page: http://x/y");
+  await conductor.reply(gate, "@local **Take review: t1** (revision 1)\n\nReview page: http://x/y\n\nSummary\n\n1. private detail");
   await waitFor("two messages", async () => sent.length >= 2);
   await first.stop();
 
@@ -49,7 +49,8 @@ test("forwards packets, notices and alerts for the owner, and nothing else; a re
   expect(sent[0]).toContain("About your reply (notify-test, r1)");
   expect(sent[0]).toContain("not counted");
   expect(sent[1]).toContain("Waiting for your decision (notify-test, r1)\n\nTake review: t1 (revision 1)");
-  expect(sent[1]).toContain(`thread=${gate}`);
+  expect(sent[0]).toContain(`thread=${gate}`);
+  expect(sent[1]).toMatch(/http:\/\/x\/y$/);
   expect(sent[1]).not.toContain("private detail");
   expect(sent[2]).toContain("Alert (notify-test)\n\nStage render failed 3 times");
   expect(sent.join()).not.toContain("@local");

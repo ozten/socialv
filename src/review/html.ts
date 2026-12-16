@@ -19,6 +19,11 @@ export function encodePath(relative: string): string {
   return relative.split("/").map(encodeURIComponent).join("/");
 }
 
+/** Where the app shows one approval. */
+export function approvalPath(run: string, gate: string): string {
+  return `/approve/${encodeURIComponent(run)}/${encodeURIComponent(gate)}`;
+}
+
 /** A human file size. */
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;

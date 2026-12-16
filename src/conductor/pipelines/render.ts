@@ -59,6 +59,7 @@ export function renderPipeline(name: string, takes: RenderTake[]): Pipeline {
           "the approved items only; the gateway sends nothing that is not listed here unchanged. " +
           `To change a request, edit ${planPath(name)} and reply \`revise: <what changed>\`.`,
         rework: [`${name}-envelopes`],
+        headline: (ctx) => spendHeadline(ctx, name),
         items: (ctx) => spendItems(ctx, name),
       },
       ...renders,
@@ -75,6 +76,12 @@ export function renderPipeline(name: string, takes: RenderTake[]): Pipeline {
   };
 }
 
+async function spendHeadline(ctx: RunContext, name: string): Promise<string> {
+  const list = Envelopes.parse(JSON.parse(await readFile(path.join(ctx.runDir, envelopesPath(name)), "utf8")));
+  const n = list.envelopes.length;
+  return `${n} video${n === 1 ? "" : "s"}, about $${list.total_est_usd.toFixed(2)}, at most $${list.total_max_usd.toFixed(2)}.`;
+}
+
 /** One item per request: the binding line the gateway reads back, then what a person needs to decide. */
 export async function spendItems(ctx: RunContext, name: string): Promise<GateItem[]> {
   const list = Envelopes.parse(JSON.parse(await readFile(path.join(ctx.runDir, envelopesPath(name)), "utf8")));
@@ -82,9 +89,12 @@ export async function spendItems(ctx: RunContext, name: string): Promise<GateIte
   for (const e of list.envelopes) {
     const envelope = Envelope.parse(JSON.parse(await readFile(path.join(ctx.runDir, e.path), "utf8")));
     const { prompt, ...settings } = envelope.input;
-    const lines = [
+    const binding = [
       bindingLine(e.action_id, e.digest),
       `Cost: about $${e.est_cost_usd.toFixed(2)}, at most $${e.max_cost_usd.toFixed(2)}`,
+    ];
+    const lines = [
+      ...binding,
       `Endpoint: ${e.endpoint}`,
       `Settings: ${Object.entries(settings).map(([k, v]) => `${k}=${String(v)}`).join(", ")}`,
       `Files sent: ${envelope.input_files.map((f, i) => `${fileRef(envelope, i)} ${f.path}`).join("; ") || "none"}`,
@@ -96,6 +106,7 @@ export async function spendItems(ctx: RunContext, name: string): Promise<GateIte
       n: e.n,
       label: `${e.shot.replace("shot_", "Scene ")}, take ${e.take}: ${e.label}`,
       text: lines.join("\n"),
+      packet: binding.join("\n"),
       file: e.path,
       meta: { cost: `$${e.est_cost_usd.toFixed(2)} (max $${e.max_cost_usd.toFixed(2)})`, action: e.action_id },
     });

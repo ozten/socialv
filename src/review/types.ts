@@ -5,6 +5,8 @@ export interface GateItem {
   label: string;
   /** Text shown as is. */
   text?: string;
+  /** What the board's packet says instead of `text`: people decide in the app, and the packet is the record. */
+  packet?: string;
   /** A file relative to the run folder, shown inline by type: image, video, audio, JSON or text. */
   file?: string;
   /** Small facts shown beside the item, such as cost or digest. */
