@@ -128,7 +128,9 @@ The MiniMax models play the reference recording back nearly sample for sample,
 so finding 7 does not hold for them: a bad join can be patched from the
 recording, without paying for a new take. The offset between the take and the
 recording should be constant; a jump in it, away from a pause, marks a join to
-check.
+check. Patch at natural speed and leave a short pause filled with the take's own
+background sound: the owner found that version clean, and still heard the fault
+in one that stretched the word to shorten the pause.
 
 LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
 
