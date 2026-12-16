@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { boardAnswers as boardAnswersAs } from "./board/connect.ts";
 import { gatesChannel } from "./channels.ts";
 import { runDir, type Config } from "./config.ts";
+import { telegramSettings } from "./notify/telegram.ts";
 import { listRoles, type RoleInfo } from "./workers/registry.ts";
 
 // ---------------------------------------------------------------- supervisor
@@ -229,7 +230,7 @@ export async function runUp(config: Config, opts: UpOptions): Promise<number> {
   const roles = opts.roles ?? listRoles();
   const env = configEnv(config);
   const sup = new Supervisor(opts.supervisor);
-  sup.align(["up", "board", "review", "conductor", ...roles.map((r) => r.name)]);
+  sup.align(["up", "board", "review", "notify", "conductor", ...roles.map((r) => r.name)]);
   const signalCode = () => (opts.signal?.reason === "SIGINT" ? 130 : 143);
 
   let aborted = opts.signal?.aborted ?? false;
@@ -280,6 +281,14 @@ export async function runUp(config: Config, opts: UpOptions): Promise<number> {
     }
 
     sup.start({ name: "review", command: bin, args: ["review"], env, restart: true });
+    // Started before the conductor, so that it is listening when the first gate opens.
+    if (config.runtime !== "fake") {
+      if (telegramSettings(config.projectDir)) {
+        sup.start({ name: "notify", command: bin, args: ["notify"], env, restart: true });
+      } else {
+        sup.log("up", "Telegram notifications are off: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are not both set (see the README)");
+      }
+    }
     for (const role of roles) {
       const command = role.kind === "advisory" ? "mentions" : "worker";
       sup.start({ name: role.name, command: bin, args: [command, "--role", role.name], env, restart: true });

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { BoardError, MAX_TASKS_PER_BATCH, type Board, type Message, type TaskInBatch } from "openboardlol";
-import { formatGateDecision, parseGateReply, REPLY_FORMS, type GateDecision } from "../board/gate.ts";
+import { earlyNotice, formatGateDecision, packetIndex, parseGateReply, REPLY_FORMS, type GateDecision } from "../board/gate.ts";
 import { gatesChannel, ALERTS, spendChannel, statusChannel, STUDIO, workChannel } from "../channels.ts";
 import { handleOf, runDir, type Config } from "../config.ts";
 import { writeGatePage } from "../review/page.ts";
@@ -305,7 +305,7 @@ export class RunDriver {
       if (rec.node.kind === "stage") {
         if (s === "failed") acted = (await this.onFailed(rec)) || acted;
         if (s === "blocked" && rec.msg.task?.block_kind === "needs_input") acted = (await this.onQuestion(rec)) || acted;
-      } else if (s === "ready" || s === "blocked") {
+      } else if (s === "waiting" || s === "ready" || s === "blocked") {
         const result = await this.onGate(rec, rec.node);
         if (result === "acted") acted = true;
       }
@@ -493,7 +493,11 @@ export class RunDriver {
   /** A gate lives in the gates channel, kept for the conductor itself. */
   private async createGate(node: GateNode, rev: number, notes: string | null, needs: string[]): Promise<string> {
     const text = [
-      `Approval needed: ${node.title}${rev > 1 ? ` (revision ${rev})` : ""}`,
+      // The thread exists from the moment the gate is planned, often long before
+      // its packet, and this text is never edited: it must be true before and after.
+      `Approval gate: ${node.title}${rev > 1 ? ` (revision ${rev})` : ""}`,
+      "",
+      "The review is posted in this thread when it is ready, with a mention of you. A reply before that is not counted.",
       "",
       node.summary,
       ...(notes ? ["", `Rework notes: ${notes}`] : []),
@@ -536,8 +540,15 @@ export class RunDriver {
   private async onGate(rec: Rec, node: GateNode): Promise<"acted" | "idle"> {
     const thread = await this.b.thread(rec.msg.id);
     const replies = thread.replies.filter((r) => !r.deleted_at);
-    const packetAt = replies.findIndex((r) => r.by.handle === this.me);
+    const packetAt = packetIndex(replies, this.me);
     const keyBase = `${this.run}-${node.name}-r${rec.rev}`;
+
+    // Decisions made before the packet do not count: say so, rather than leave
+    // the owner thinking the gate was approved.
+    for (const reply of packetAt < 0 ? replies : replies.slice(0, packetAt)) {
+      if (!this.fromOwner(reply)) continue;
+      await this.replyOnce(rec.msg.id, `${keyBase}-early-${reply.id}`, earlyNotice(this.config.owner));
+    }
 
     if (packetAt < 0) {
       if (state(rec) !== "ready") return "idle";
@@ -549,8 +560,7 @@ export class RunDriver {
 
     let items: GateItem[] | undefined;
     for (const reply of replies.slice(packetAt + 1)) {
-      // The owner, or the owner acting through our app (design 6.2).
-      if (reply.by.handle !== this.config.owner && reply.by.handle !== handleOf(this.config, STUDIO)) continue;
+      if (!this.fromOwner(reply)) continue;
       const decision = parseGateReply(reply.text);
       let problem: string | null = decision ? null : "I did not understand that.";
       if (decision?.kind === "approve" && decision.items) {
@@ -576,6 +586,11 @@ export class RunDriver {
       return "acted";
     }
     return "idle";
+  }
+
+  /** The owner, or the owner acting through our app (design 6.2). */
+  private fromOwner(reply: Message): boolean {
+    return reply.by.handle === this.config.owner || reply.by.handle === handleOf(this.config, STUDIO);
   }
 
   private async postPacket(rec: Rec, node: GateNode, keyBase: string): Promise<void> {

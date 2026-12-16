@@ -20,6 +20,8 @@ export const PROVIDER_KEY_VARS = [
   "ELEVEN_LABS_KEY",
   "OPENAI_API_KEY",
   "REPLICATE_API_TOKEN",
+  // Not a paid provider, but whoever holds it can post as the owner's bot. Only `notify` reads it.
+  "TELEGRAM_BOT_TOKEN",
 ] as const;
 
 /** A copy of `env` without provider keys. */

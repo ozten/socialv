@@ -5,7 +5,7 @@
 // planned; until then this is the binding.
 
 import type { Board, Message } from "openboardlol";
-import { parseGateReply } from "../board/gate.ts";
+import { packetIndex, parseGateReply } from "../board/gate.ts";
 import { CONDUCTOR, gatesChannel, STUDIO } from "../channels.ts";
 import { handleOf, type Config } from "../config.ts";
 import type { Envelope } from "../schemas/render.ts";
@@ -50,7 +50,7 @@ export async function verifyApproval(
   const thread = await me.thread(gate.id);
   const replies = thread.replies.filter((r) => !r.deleted_at);
   const conductor = handleOf(config, CONDUCTOR);
-  const packetAt = replies.findIndex((r) => r.by.handle === conductor);
+  const packetAt = packetIndex(replies, conductor);
   const packet = replies[packetAt];
   if (!packet) throw new GatewayRefusal(`gate ${gate.id} has no packet from ${conductor}`);
   if (packet.edited_at) throw new GatewayRefusal(`the packet of gate ${gate.id} was edited after it was posted`);

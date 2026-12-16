@@ -25,12 +25,12 @@ describe("socialv CLI", () => {
     const res = run("--help");
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Usage: socialv <command>");
-    for (const command of ["up", "conductor", "step", "worker", "mentions", "review"]) {
+    for (const command of ["up", "conductor", "step", "worker", "mentions", "notify", "review"]) {
       expect(res.stdout).toContain(`  ${command} `);
     }
   });
 
-  it.each(["up", "conductor", "step", "worker", "mentions", "review"])("prints help for %s", (command) => {
+  it.each(["up", "conductor", "step", "worker", "mentions", "notify", "review"])("prints help for %s", (command) => {
     const res = run(command, "--help");
     expect(res.status).toBe(0);
     expect(res.stdout).toContain(`Usage: socialv ${command}`);

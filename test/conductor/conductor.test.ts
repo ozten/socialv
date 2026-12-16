@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { board } from "openboardlol";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { isEarlyNotice } from "../../src/board/gate.ts";
 import { ALERTS, statusChannel } from "../../src/channels.ts";
 import { runDir } from "../../src/config.ts";
 import { RunDriver } from "../../src/conductor/engine.ts";
@@ -107,6 +108,46 @@ test(
     await tb.as(null).reply(gate.id, "approve 1");
     expect(await conductor.done).toBe("completed");
     expect((await runTasks(tb, run)).find("review")!.task?.result).toMatch(/^approve 1\napproved items: 1/);
+    await workers.stop();
+  },
+  T,
+);
+
+test(
+  "an approval posted before the packet is answered once and not counted; one after it is",
+  async () => {
+    const run = "early";
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const workers = startWorkers(tb, run, { "toy-writer": async () => held });
+    const conductor = startConductor(tb, run);
+
+    // The gate's thread exists from the start, waiting for the work before it.
+    const gate = await waitFor("the waiting gate", async () => (await runTasks(tb, run)).find("review"));
+    expect(gate.task?.state).toBe("waiting");
+    expect(gate.text).toContain("A reply before that is not counted");
+    expect(gate.text).not.toContain("Approval needed");
+
+    await tb.as("toy-writer").reply(gate.id, "approve");
+    const early = await tb.as(null).reply(gate.id, "approve");
+    const notice = await waitFor("the early notice", async () => (await conductorReplies(gate.id))[0]);
+    expect(isEarlyNotice(notice.text)).toBe(true);
+    expect(notice.mentions?.some((m) => m.handle === "local")).toBe(true);
+
+    release();
+    await gateBlocked(tb, run);
+    await sleep(500);
+    const replies = await conductorReplies(gate.id);
+    expect(replies).toHaveLength(2); // one notice (none for the stranger), then the packet
+    expect(replies[1]!.text).toContain("Review page:");
+    expect((await runTasks(tb, run)).find("review")!.task?.state).toBe("blocked");
+    expect((await runTasks(tb, run)).find("finish")).toBeUndefined();
+
+    await tb.as(null).reply(gate.id, "approve");
+    expect(await conductor.done).toBe("completed");
+    const result = (await runTasks(tb, run)).find("review")!.task?.result;
+    expect(result).toMatch(/^approve\n/);
+    expect(result).not.toContain(early.id);
     await workers.stop();
   },
   T,

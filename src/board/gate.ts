@@ -48,6 +48,30 @@ export function formatGateDecision(decision: GateDecision): string {
   }
 }
 
+// ----- Replies before the packet ---------------------------------------------
+
+const EARLY_NOTICE = "That reply came before this review was posted, so it was not counted.";
+
+/** What the conductor answers when the owner decides before there is anything to decide on. */
+export function earlyNotice(owner: string): string {
+  return `@${owner} ${EARLY_NOTICE} I post the review in this thread and mention you when it is ready: look at it, then reply again.`;
+}
+
+export function isEarlyNotice(text: string): boolean {
+  // Anchored: a packet quotes agents' text, which must not pass for a notice.
+  const space = text.indexOf(" ");
+  return text.startsWith("@") && text.startsWith(EARLY_NOTICE, space + 1);
+}
+
+/**
+ * Where a gate's packet is in its thread, or -1: the conductor's first reply
+ * that is not an early notice. Only replies after it can decide the gate. The
+ * conductor and the spend gateway both use this, so they agree on it.
+ */
+export function packetIndex(replies: { by: { handle: string }; text: string }[], conductor: string): number {
+  return replies.findIndex((r) => r.by.handle === conductor && !isEarlyNotice(r.text));
+}
+
 /** The four reply forms, as a Markdown list. */
 export const REPLY_FORMS = [
   "- `approve`: everything in the packet",

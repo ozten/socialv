@@ -31,7 +31,7 @@ in the gate's thread with `approve`, `approve 1,3`, `revise: <notes>` or
 `reject: <reason>`. Ctrl-C stops everything `up` started.
 
 `bin/socialv --help` lists the other commands (`conductor`, `worker`,
-`mentions`, `step`, `review`).
+`mentions`, `notify`, `step`, `review`).
 
 ## Analysing a reference video
 
@@ -101,6 +101,25 @@ approval gate is built. Creating `<project>/.socialv/stop-spend` stops all
 spending. Every attempt is recorded in `runs/<run>/ledger.db` and
 `runs/<run>/manifests/cost_log.csv`. Set `SOCIALV_TRANSCRIBER=fake` to
 transcribe without the network (the default under `SOCIALV_RUNTIME=fake`).
+
+## Telegram notifications
+
+`up` can message you on Telegram when an approval is waiting, a stage has
+failed for good, or a reply of yours was not counted. It only sends; you still
+decide on the board. Put two lines in this repository's `.env` (or in
+`<project>/secrets.env`):
+
+```sh
+TELEGRAM_BOT_TOKEN=...   # from @BotFather
+TELEGRAM_CHAT_ID=...     # for a private chat, your own numeric user ID
+```
+
+Open a chat with the bot and press Start once, since a bot cannot write first.
+Then check it with `SOCIALV_PROJECT_DIR=projects/<project> bin/socialv notify --test`.
+An existing bot can be reused: socialv never reads the bot's incoming
+messages, so it does not interfere with the program that does. Messages hold
+the review's title or the alert's text and a link to the thread, and they pass
+through Telegram's servers. The link opens only where the board is reachable.
 
 ## Using a network board
 

@@ -16,6 +16,7 @@ Commands:
   step <role>             Work the task in BOARD_TASK as <role> (run by \`openboard tasks run\`)
   worker --role <role>    Claim and work tasks for a tool or agent role, forever
   mentions --role <role>  Answer mentions for an advisory role, forever
+  notify [--test]         Send alerts and waiting approvals to the owner on Telegram
   review [--port N]       Serve review pages and run files on 127.0.0.1
 
 Run \`socialv <command> --help\` for a command's options.
@@ -142,6 +143,31 @@ Answers mentions of one advisory role until stopped.
       const { runMentions } = await import("./step/index.ts");
       await runMentions(config, role, { signal });
       return signal.aborted ? signalExit(signal) : 0;
+    },
+  },
+  notify: {
+    usage: `Usage: socialv notify [--test]
+
+Sends the owner a Telegram message when the conductor or the gateway mentions
+them in alerts or approvals. Started by \`socialv up\` when TELEGRAM_BOT_TOKEN
+and TELEGRAM_CHAT_ID are set. It only sends: decisions are made on the board.
+
+  --test   send one test message and exit
+`,
+    options: { ...help, test: { type: "boolean" } },
+    positionals: 0,
+    handlesSignals: true,
+    async run(config, values, _p, signal) {
+      const { MISSING_SETTINGS, runNotify, sendTelegram, telegramSettings } = await import("./notify/telegram.ts");
+      const settings = telegramSettings(config.projectDir);
+      if (!settings) throw new UsageError(MISSING_SETTINGS);
+      if (values.test) {
+        await sendTelegram(settings, `socialv test: notifications for ${config.boardName} will arrive here.`, { signal });
+        process.stdout.write("sent\n");
+        return 0;
+      }
+      await runNotify(config, settings, { signal });
+      return signalExit(signal);
     },
   },
   review: {
