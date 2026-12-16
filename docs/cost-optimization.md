@@ -111,7 +111,26 @@ sync with a reference recording.
 | MiniMax H3 | $0.06 at 768p | $0.42 | $2.88 | both; $0.08 per image after the fifth |
 
 Lip sync to a reference recording is not promised on any of these pages; the
-test has to show it. LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
+test has to show it.
+
+**Scene 6 on all four, 2026-12-16 ($3.82).** One take each, same prompt, seed
+and references. MiniMax H3 Max is the owner's current choice; more
+head-to-head tests are wanted before it replaces Seedance.
+
+| Model | Made in | Result |
+|---|---|---|
+| Seedance 2.5 Flash | 2 min | Close to Seedance 2.5; re-voices the line |
+| Wan 3.0 | 3 min 8 s | Good, but framed much wider than asked; re-voices the line |
+| MiniMax H3 Max | 16 s | Good picture and sound; plays our recording back, 0.475 s late, unbroken |
+| MiniMax H3 | 16 s | Good picture; plays our recording back in three pieces, smeared for 0.24 s at a join |
+
+The MiniMax models play the reference recording back nearly sample for sample,
+so finding 7 does not hold for them: a bad join can be patched from the
+recording, without paying for a new take. The offset between the take and the
+recording should be constant; a jump in it, away from a pause, marks a join to
+check.
+
+LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
 
 Run locally, on a Mac Studio (M2 Max, 30 GPU cores, 64 GB) or a Jetson AGX
 Orin 64 GB. We found no published timing for either machine.
