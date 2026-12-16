@@ -66,7 +66,7 @@ export function falRenderer(projectDir: string, env: NodeJS.ProcessEnv = process
       } catch (error) {
         // A 4xx means fal refused it (bad input, auth, rate limit): nothing is billed.
         if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-          throw new SubmitRejected(`fal refused the request (HTTP ${error.status}): ${error.message}`);
+          throw new SubmitRejected(`fal refused the request (HTTP ${error.status}): ${reasonOf(error)}`);
         }
         throw error;
       }
@@ -85,7 +85,7 @@ export function falRenderer(projectDir: string, env: NodeJS.ProcessEnv = process
         return (await fal().queue.result(endpoint, { requestId })).data;
       } catch (error) {
         if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429) {
-          throw new JobFailed(`HTTP ${error.status}: ${error.message}`);
+          throw new JobFailed(`HTTP ${error.status}: ${reasonOf(error)}`);
         }
         throw error;
       }
@@ -96,6 +96,17 @@ export function falRenderer(projectDir: string, env: NodeJS.ProcessEnv = process
       return Buffer.from(await res.arrayBuffer());
     },
   };
+}
+
+/** What fal said was wrong: which field and why, without the input it echoes back. */
+export function reasonOf(error: { message: string; body?: unknown }): string {
+  const detail = (error.body as { detail?: unknown } | undefined)?.detail;
+  if (typeof detail === "string") return `${error.message}: ${detail.slice(0, 500)}`;
+  if (!Array.isArray(detail)) return error.message;
+  const said = (detail as { loc?: unknown; msg?: unknown }[])
+    .filter((d) => typeof d?.msg === "string")
+    .map((d) => `${Array.isArray(d.loc) ? `${d.loc.filter((l) => l !== "body").join(".")}: ` : ""}${String(d.msg)}`);
+  return said.length ? `${error.message}: ${said.join("; ").slice(0, 500)}` : error.message;
 }
 
 function mimeOf(file: string): string {

@@ -491,7 +491,9 @@ function banner(a: Approval): string {
       const done = a.items.filter((i) => i.progress === "done").length;
       return done === a.items.length
         ? say("All the videos are ready. Compare them below.", "done")
-        : say(`Approved. ${done} of ${a.items.length} ready. This page updates itself.`, "done");
+        : a.items.every((i) => i.progress === "done" || i.progress === "failed")
+          ? say(`${done} of ${a.items.length} are ready. The rest did not work: the reason is in the thread on the board.`, "stop")
+          : say(`Approved. ${done} of ${a.items.length} ready. This page updates itself.`, "done");
     }
     case "rejected":
       return say("You said no to this. Nothing will be made from it.", "stop");

@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { estimate, H3_MAX_REFERENCE, H3_REFERENCE, SEEDANCE_FLASH_REFERENCE, WAN_REFERENCE } from "../../src/gateway/prices.ts";
 import { basisOf } from "../../src/gateway/render.ts";
-import { requestFor } from "../../src/gateway/renderers.ts";
-import { checkedInput } from "../../src/gateway/video-models.ts";
+import { reasonOf, requestFor } from "../../src/gateway/renderers.ts";
+import { checkedInput, checkImageShape } from "../../src/gateway/video-models.ts";
 import type { Envelope, FileField } from "../../src/schemas/render.ts";
 
 const refs = (images: number, prefix = "reference_"): { field: FileField }[] => [
@@ -43,4 +43,16 @@ test("a request the endpoint would refuse, or misread, is refused before pricing
 test("reference files become lists, in order", () => {
   const envelope = { input: { prompt: "p" }, input_files: [...refs(2)] } as unknown as Envelope;
   expect(requestFor(envelope, ["u1", "u2", "u3"])).toEqual({ prompt: "p", reference_image_urls: ["u1", "u2"], reference_audio_urls: ["u3"] });
+});
+
+test("an image the MiniMax models refuse is caught before anyone is asked to pay", () => {
+  expect(() => checkImageShape(H3_REFERENCE, 600, 1536, "take a: hands.png")).toThrow(/hands.png is 600x1536: MiniMax H3 takes images/);
+  expect(() => checkImageShape(H3_MAX_REFERENCE, 600, 1300, "t")).not.toThrow();
+  expect(() => checkImageShape(WAN_REFERENCE, 600, 1536, "t")).not.toThrow();
+});
+
+test("a refusal keeps fal's reason, and not the input it echoes", () => {
+  const body = { detail: [{ loc: ["body", "reference_image_urls", 1], msg: "The aspect ratio is wrong.", input: "https://private" }] };
+  expect(reasonOf({ message: "Unprocessable Entity", body })).toBe("Unprocessable Entity: reference_image_urls.1: The aspect ratio is wrong.");
+  expect(reasonOf({ message: "Bad Gateway" })).toBe("Bad Gateway");
 });

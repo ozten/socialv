@@ -26,6 +26,8 @@ interface VideoModel {
   options: string[];
   files: FileField[];
   maxImages: number;
+  /** Width over height an image must be within. Set only where the endpoint has refused one. */
+  imageShape?: [min: number, max: number];
 }
 
 const SEEDANCE_OPTIONS = ["task", "generate_audio", "bitrate_mode", "codec", "output_format"];
@@ -38,6 +40,8 @@ const H3: VideoModel = {
   options: ["prompt_expansion_mode"],
   files: REFERENCES,
   maxImages: 9,
+  // Not on the model page: both models answered HTTP 422 with these limits, 2026-12-16.
+  imageShape: [0.4, 2.5],
 };
 
 const MODELS: Record<string, VideoModel> = {
@@ -84,6 +88,21 @@ const MODELS: Record<string, VideoModel> = {
 /** The model's name for people, or the endpoint when we do not know it. */
 export function modelName(endpoint: string): string {
   return Object.hasOwn(MODELS, endpoint) ? MODELS[endpoint]!.name : endpoint;
+}
+
+/** True when the endpoint is known to refuse images of some shapes. */
+export function hasImageShape(endpoint: string): boolean {
+  return Object.hasOwn(MODELS, endpoint) && MODELS[endpoint]!.imageShape !== undefined;
+}
+
+/** Throws when the endpoint is known to refuse an image of this shape. */
+export function checkImageShape(endpoint: string, width: number, height: number, where: string): void {
+  const shape = Object.hasOwn(MODELS, endpoint) ? MODELS[endpoint]!.imageShape : undefined;
+  if (!shape) return;
+  const ratio = width / height;
+  if (ratio < shape[0] || ratio > shape[1]) {
+    throw new Error(`${where} is ${width}x${height}: ${modelName(endpoint)} takes images with a width of ${shape[0]} to ${shape[1]} times the height. Crop or pad it`);
+  }
 }
 
 const COMMON = ["prompt", "duration", "resolution", "aspect_ratio", "seed"];

@@ -6,10 +6,12 @@ import { readFile, stat } from "node:fs/promises";
 import { inputDigest } from "../../gateway/action.ts";
 import { estimate } from "../../gateway/prices.ts";
 import { basisOf } from "../../gateway/render.ts";
-import { checkedInput } from "../../gateway/video-models.ts";
+import { checkedInput, checkImageShape, hasImageShape } from "../../gateway/video-models.ts";
 import { FILE_FIELDS, RenderPlan, type Envelope, type Envelopes } from "../../schemas/render.ts";
+import { fileKind } from "../../review/html.ts";
 import { inside, sha256, writeAtomic } from "../../step/files.ts";
 import type { ToolRole } from "../types.ts";
+import { ffprobe } from "./ffmpeg.ts";
 
 /** How long an approval stays usable. */
 const VALID_HOURS = 24;
@@ -41,6 +43,12 @@ export const envelopes: ToolRole = {
         const bytes = await readFile(full).catch(() => {
           throw new Error(`${where}: cannot read ${file.path} in the project folder`);
         });
+        if (hasImageShape(take.endpoint) && fileKind(file.path) === "image") {
+          const { stdout } = await ffprobe(["-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", full]);
+          const [width, height] = stdout.trim().split(",").map(Number);
+          if (!width || !height) throw new Error(`${where}: cannot read the size of ${file.path}`);
+          checkImageShape(take.endpoint, width, height, `${where}: ${file.path}`);
+        }
         input_files.push({ field: file.field, path: file.path, sha256: sha256(bytes), bytes: (await stat(full)).size });
       }
 

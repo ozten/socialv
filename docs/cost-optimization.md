@@ -124,13 +124,21 @@ head-to-head tests are wanted before it replaces Seedance.
 | MiniMax H3 Max | 16 s | Good picture and sound; plays our recording back, 0.475 s late, unbroken |
 | MiniMax H3 | 16 s | Good picture; plays our recording back in three pieces, smeared for 0.24 s at a join |
 
-The MiniMax models play the reference recording back nearly sample for sample,
-so finding 7 does not hold for them: a bad join can be patched from the
-recording, without paying for a new take. The offset between the take and the
-recording should be constant; a jump in it, away from a pause, marks a join to
+In scene 6 the MiniMax models played the reference recording back nearly sample
+for sample, so a bad join could be patched from the recording, without paying
+for a new take. They do not always: in scenes 3 and 20 both re-voiced or
+re-timed the line, so finding 7 holds there. Compare before patching. The offset between the take and the
+recording, when it was played back, should be constant; a jump in it, away from a pause, marks a join to
 check. Patch at natural speed and leave a short pause filled with the take's own
 background sound: the owner found that version clean, and still heard the fault
 in one that stretched the word to shorten the pause.
+
+**Scenes 3 and 20 on the two MiniMax models, 2026-12-16 ($1.42).** One take
+each, 5 s, about 11 s to make. From frames, not yet judged by the owner: H3 Max
+followed the prompts in both. H3 put a wrongly labelled bottle in her hand at the
+end of scene 3, which asks for none, and in scene 20 gave her a ring and panned
+away from the bottle. Both refused scenes 7-12 at first: they take images with a
+width of 0.4 to 2.5 times the height, and the hands picture was narrower.
 
 LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
 
