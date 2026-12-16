@@ -1,0 +1,105 @@
+// What each video endpoint accepts, so that a plan with a wrong field fails
+// before anyone is asked to pay for it. From each endpoint's page,
+// https://fal.ai/models/<endpoint>/llms.txt: the Seedance pages read
+// 2026-11-21, the others and Flash 2026-12-16. Prices are in prices.ts.
+
+import { LIST_FIELDS, type FileField } from "../schemas/render.ts";
+import {
+  H3_MAX_REFERENCE,
+  H3_REFERENCE,
+  SEEDANCE_FLASH_REFERENCE,
+  SEEDANCE_IMAGE,
+  SEEDANCE_REFERENCE,
+  UnpricedError,
+  WAN_REFERENCE,
+} from "./prices.ts";
+
+interface VideoModel {
+  /** The one resolution we generate at: 720p, or the nearest the model has. */
+  resolution: string;
+  /** Seedance takes the duration as a string, the others as a number. */
+  durationAs: "string" | "number";
+  seconds: [min: number, max: number];
+  /** The fields that may be set besides the prompt, duration, resolution, aspect ratio and seed. */
+  options: string[];
+  files: FileField[];
+  maxImages: number;
+}
+
+const SEEDANCE_OPTIONS = ["task", "generate_audio", "bitrate_mode", "codec", "output_format"];
+const REFERENCES: FileField[] = ["reference_image_urls", "reference_audio_urls"];
+const H3: VideoModel = {
+  resolution: "768P",
+  durationAs: "number",
+  seconds: [5, 15],
+  options: ["prompt_expansion_mode"],
+  files: REFERENCES,
+  maxImages: 9,
+};
+
+const MODELS: Record<string, VideoModel> = {
+  [SEEDANCE_REFERENCE]: {
+    resolution: "720p",
+    durationAs: "string",
+    seconds: [4, 30],
+    options: SEEDANCE_OPTIONS,
+    files: ["image_urls", "audio_urls"],
+    maxImages: 50,
+  },
+  [SEEDANCE_IMAGE]: {
+    resolution: "720p",
+    durationAs: "string",
+    seconds: [4, 30],
+    options: SEEDANCE_OPTIONS,
+    files: ["image_url", "end_image_url"],
+    maxImages: 0,
+  },
+  [SEEDANCE_FLASH_REFERENCE]: {
+    resolution: "720p",
+    durationAs: "string",
+    seconds: [4, 30],
+    options: SEEDANCE_OPTIONS,
+    files: ["image_urls", "audio_urls"],
+    maxImages: 10,
+  },
+  [WAN_REFERENCE]: {
+    resolution: "720p",
+    durationAs: "number",
+    seconds: [2, 30],
+    options: ["audio", "enable_prompt_expansion", "enable_thinking"],
+    files: REFERENCES,
+    maxImages: 10,
+  },
+  [H3_REFERENCE]: H3,
+  [H3_MAX_REFERENCE]: H3,
+};
+
+const COMMON = ["prompt", "duration", "resolution", "aspect_ratio", "seed"];
+
+/** The request's input, checked and with the resolution and duration as the endpoint wants them. */
+export function checkedInput(
+  endpoint: string,
+  input: Record<string, unknown>,
+  files: { field: FileField }[],
+  where: string,
+): Record<string, unknown> {
+  const model = Object.hasOwn(MODELS, endpoint) ? MODELS[endpoint] : undefined;
+  if (!model) throw new UnpricedError(`${where}: the gateway has no price for endpoint ${endpoint}, so it will not call it`);
+
+  for (const field of Object.keys(input)) {
+    if (!COMMON.includes(field) && !model.options.includes(field)) throw new Error(`${where}: ${endpoint} has no field ${field} that we use`);
+  }
+  for (const { field } of files) {
+    if (!model.files.includes(field)) throw new Error(`${where}: ${endpoint} takes files in ${model.files.join(", ")}, not ${field}`);
+  }
+  const images = files.filter((f) => LIST_FIELDS[f.field] === "Image").length;
+  if (images > model.maxImages) throw new Error(`${where}: ${endpoint} takes at most ${model.maxImages} reference images`);
+
+  const resolution = input.resolution ?? model.resolution;
+  if (resolution !== model.resolution) throw new Error(`${where}: resolution must be ${model.resolution}`);
+  if (!/^\d+$/.test(String(input.duration ?? ""))) throw new Error(`${where}: duration must be a whole number of seconds`);
+  const seconds = Number(input.duration);
+  const [min, max] = model.seconds;
+  if (seconds < min || seconds > max) throw new Error(`${where}: ${endpoint} makes ${min} to ${max} seconds, not ${seconds}`);
+  return { ...input, resolution, duration: model.durationAs === "string" ? String(seconds) : seconds };
+}

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { bindingLine } from "../../gateway/approval.ts";
 import type { GateItem } from "../../review/types.ts";
-import { Envelope, Envelopes, Take } from "../../schemas/render.ts";
+import { Envelope, Envelopes, LIST_FIELDS, Take } from "../../schemas/render.ts";
 import type { Pipeline, PipelineNode, RunContext } from "../pipeline.ts";
 
 export interface RenderTake {
@@ -103,13 +103,13 @@ export async function spendItems(ctx: RunContext, name: string): Promise<GateIte
   return items;
 }
 
-/** How the prompt refers to a file: @Image1, @Audio1, in order within its field. */
+/** How the prompt refers to a file, in order within its field: @Image1 for Seedance, Image 1 for the others. */
 function fileRef(envelope: Envelope, index: number): string {
   const file = envelope.input_files[index]!;
   const nth = envelope.input_files.slice(0, index + 1).filter((f) => f.field === file.field).length;
-  if (file.field === "image_urls") return `@Image${nth}`;
-  if (file.field === "audio_urls") return `@Audio${nth}`;
-  return file.field;
+  const kind = LIST_FIELDS[file.field];
+  if (!kind) return file.field;
+  return file.field.startsWith("reference_") ? `${kind} ${nth}` : `@${kind}${nth}`;
 }
 
 export async function takeItems(ctx: RunContext, name: string, takes: RenderTake[]): Promise<GateItem[]> {

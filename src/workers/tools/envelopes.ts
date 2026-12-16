@@ -6,6 +6,7 @@ import { readFile, stat } from "node:fs/promises";
 import { inputDigest } from "../../gateway/action.ts";
 import { estimate } from "../../gateway/prices.ts";
 import { basisOf } from "../../gateway/render.ts";
+import { checkedInput } from "../../gateway/video-models.ts";
 import { FILE_FIELDS, RenderPlan, type Envelope, type Envelopes } from "../../schemas/render.ts";
 import { inside, sha256, writeAtomic } from "../../step/files.ts";
 import type { ToolRole } from "../types.ts";
@@ -31,12 +32,8 @@ export const envelopes: ToolRole = {
         if (field in take.input) throw new Error(`${where}: ${field} belongs in "files", as a path, not in "input"`);
       }
       if ("video_urls" in take.input) throw new Error(`${where}: video inputs are not priced yet`);
-      // All video is generated at 720p, and a request must say how long it is to be priced.
-      const input: Record<string, unknown> = { ...take.input, resolution: take.input.resolution ?? "720p" };
-      if (input.resolution !== "720p") throw new Error(`${where}: resolution must be 720p`);
-      if (!/^\d+$/.test(String(input.duration ?? ""))) throw new Error(`${where}: duration must be a whole number of seconds`);
-      input.duration = String(input.duration);
-      const price = estimate(take.endpoint, basisOf(input));
+      const input = checkedInput(take.endpoint, take.input, take.files, where);
+      const price = estimate(take.endpoint, basisOf(input, take.files));
 
       const input_files: Envelope["input_files"] = [];
       for (const file of take.files) {

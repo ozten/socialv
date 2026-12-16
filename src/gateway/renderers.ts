@@ -1,5 +1,5 @@
-// Video generation providers behind one interface. `fal` is Seedance 2.5 on
-// fal.ai; `fake` is deterministic and offline, for tests and the fake runtime.
+// Video generation providers behind one interface. `fal` is any priced video
+// endpoint on fal.ai (what each one accepts is in video-models.ts); `fake` is deterministic and offline, for tests and the fake runtime.
 //
 // fal's schema, read 2026-11-21 from
 // https://fal.ai/models/bytedance/seedance-2.5/reference-to-video/llms.txt
@@ -15,7 +15,7 @@
 import { createFalClient, ApiError, type FalClient } from "@fal-ai/client";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Envelope } from "../schemas/render.ts";
+import { LIST_FIELDS, type Envelope } from "../schemas/render.ts";
 import { JobFailed, SubmitRejected, type QueueProvider } from "./action.ts";
 import { MissingKeyError, providerKey } from "./keys.ts";
 
@@ -24,13 +24,11 @@ export interface Renderer extends QueueProvider {
   download(url: string): Promise<Buffer>;
 }
 
-const LIST_FIELDS = new Set(["image_urls", "audio_urls"]);
-
 /** The provider's request: the envelope's input plus one URL per file, in the envelope's order. */
 export function requestFor(envelope: Envelope, urls: string[]): Record<string, unknown> {
   const request: Record<string, unknown> = { ...envelope.input };
   envelope.input_files.forEach((file, i) => {
-    if (LIST_FIELDS.has(file.field)) {
+    if (LIST_FIELDS[file.field]) {
       request[file.field] = [...((request[file.field] as string[] | undefined) ?? []), urls[i]!];
     } else {
       request[file.field] = urls[i]!;

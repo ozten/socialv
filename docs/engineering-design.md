@@ -611,7 +611,7 @@ Generic stages. `tool` means code; `agent` means a language-model session;
 | — | **Gate: final cut** | | |
 | 15 | Package deliverables and the cost log | tool | `manifests/generation_jobs.jsonl`, `manifests/cost_log.csv` |
 
-All video is generated at 720p, to keep cost down. There is no separate
+All video is generated at 720p, to keep cost down (768p on MiniMax models, which have no 720p). There is no separate
 final-resolution pass: the selected take is the one used in the edit.
 
 Stages 2 and 3 run in parallel. Stages 4, 8, 10 and 11 fan out per shot.

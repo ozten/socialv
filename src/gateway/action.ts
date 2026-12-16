@@ -69,8 +69,8 @@ export interface PaidRequest {
   /** The action's ID when it is fixed before the task exists (an envelope's). Default: from the task and operation. */
   actionId?: string;
   /**
-   * Checks that the owner approved exactly this request, for one over the
-   * auto-approve limit. Throws GatewayRefusal when they did not. Returns a
+   * Checks that the owner approved exactly this request. When given, it is
+   * always called, whatever the request costs. Throws GatewayRefusal when they did not. Returns a
    * line naming the approval, for the cost log.
    */
   approval?: () => Promise<string>;
@@ -140,7 +140,10 @@ export async function runPaidAction(ctx: GatewayContext, req: PaidRequest): Prom
     }
 
     const budget = readBudget(config.projectDir);
-    if (est.max_cost_usd > budget.auto_approve_usd) {
+    // A request that went through a gate needs its approval however little it
+    // costs: the owner may have left it out on purpose. The limit is for
+    // operations that have no gate.
+    if (req.approval || est.max_cost_usd > budget.auto_approve_usd) {
       if (!req.approval) {
         refuse(
           `${req.operation} on ${req.endpoint} may cost up to $${est.max_cost_usd.toFixed(4)}, over the auto-approve limit ` +

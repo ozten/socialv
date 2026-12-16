@@ -107,7 +107,7 @@ sync with a reference recording.
 | Seedance 2.5 (today) | $0.473 at 720p | $3.31 | $22.70 | both |
 | Seedance 2.5 Flash | $0.302 at 720p | $2.12 | $14.52 | both |
 | Wan 3.0 | $0.10 at 720p | $0.70 | $4.80 | both, per fal's overview page only |
-| MiniMax H3 Max | $0.08 at 768p | $0.56 | $3.84 | both; reference tokens past 4,096 cost extra |
+| MiniMax H3 Max | $0.08 at 768p | $0.58 | $3.84 plus references | both; reference tokens past 4,096 cost extra |
 | MiniMax H3 | $0.06 at 768p | $0.42 | $2.88 | both; $0.08 per image after the fifth |
 
 Lip sync to a reference recording is not promised on any of these pages; the

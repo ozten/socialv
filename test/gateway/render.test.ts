@@ -147,6 +147,13 @@ test(
       expect((await claimAndStep(tb, "gateway", again.id)).code).toBe(0);
       expect(requests).toHaveLength(1);
 
+      // A request under the auto-approve limit still needs its own approval.
+      await writeFile(path.join(tb.projectDir, "socialv.json"), JSON.stringify({ budget: { auto_approve_usd: 5 } }));
+      const cheap = await renderTask("a");
+      expect((await claimAndStep(tb, "gateway", cheap.id)).code).toBe(1);
+      expect((await taskOf(tb, cheap.id)).task?.reason).toMatch(/approved items 2 .*this is item 1/);
+      expect(requests).toHaveLength(1);
+
       // A file that changed after the request was shown voids it.
       await writeFile(path.join(tb.projectDir, "assets", "presenter.png"), "a different presenter");
       const tampered = await renderTask("b");

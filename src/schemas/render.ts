@@ -6,7 +6,23 @@ import { z } from "zod";
 const NAME = /^[a-z0-9][a-z0-9-]{0,30}$/;
 
 /** The request fields that carry files. Video inputs are not listed: they change the price and are not priced yet. */
-export const FILE_FIELDS = ["image_urls", "audio_urls", "image_url", "end_image_url"] as const;
+export const FILE_FIELDS = [
+  "image_urls",
+  "audio_urls",
+  "reference_image_urls",
+  "reference_audio_urls",
+  "image_url",
+  "end_image_url",
+] as const;
+export type FileField = (typeof FILE_FIELDS)[number];
+
+/** The fields that take a list of URLs, and what each holds. */
+export const LIST_FIELDS: Partial<Record<FileField, "Image" | "Audio">> = {
+  image_urls: "Image",
+  audio_urls: "Audio",
+  reference_image_urls: "Image",
+  reference_audio_urls: "Audio",
+};
 
 export const PlanFile = z
   .object({

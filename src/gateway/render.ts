@@ -6,7 +6,7 @@ import type { Board } from "openboardlol";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { Envelope, Envelopes, type Take } from "../schemas/render.ts";
+import { Envelope, Envelopes, LIST_FIELDS, type FileField, type Take } from "../schemas/render.ts";
 import { inside, readIfExists, sha256 } from "../step/files.ts";
 import { GatewayRefusal, inputDigest, runPaidAction, type GatewayContext } from "./action.ts";
 import { verifyApproval } from "./approval.ts";
@@ -24,9 +24,11 @@ export const RenderParams = z.object({
 const Result = z.object({ video: z.object({ url: z.string().min(1) }), seed: z.number().nullable().optional() });
 
 /** What the price table needs to know about an envelope's request. */
-export function basisOf(input: Record<string, unknown>): PriceBasis {
+export function basisOf(input: Record<string, unknown>, files: { field: FileField }[]): PriceBasis {
   const duration = Number(input.duration);
   return {
+    reference_images: files.filter((f) => LIST_FIELDS[f.field] === "Image").length,
+    reference_audios: files.filter((f) => LIST_FIELDS[f.field] === "Audio").length,
     video_sec: Number.isFinite(duration) ? duration : undefined,
     resolution: typeof input.resolution === "string" ? input.resolution : undefined,
   };
@@ -59,7 +61,7 @@ export async function render(
     }
   }
   // The approval covers at most the envelope's ceiling, whatever the price table says today.
-  const basis = basisOf(envelope.input);
+  const basis = basisOf(envelope.input, envelope.input_files);
   const priced = estimate(envelope.endpoint, basis);
   if (priced.max_cost_usd > envelope.max_cost_usd + 1e-9) {
     throw new GatewayRefusal(

@@ -16,6 +16,9 @@ export interface PriceBasis {
   video_sec?: number;
   /** Output resolution, for endpoints priced by it. */
   resolution?: string;
+  /** Reference files sent, for endpoints that charge for them. */
+  reference_images?: number;
+  reference_audios?: number;
 }
 
 interface Price {
@@ -63,9 +66,28 @@ function perVideoSecond(usdPerSecond: Record<string, number>, margin = 1.1): Pri
   };
 }
 
+/** A per-second price plus what the endpoint charges for reference files. */
+function withReferences(base: Price, note: string, extra: (images: number, audios: number) => Estimate): Price {
+  return {
+    rate: `${base.rate}, ${note}`,
+    estimate(basis) {
+      const video = base.estimate(basis);
+      const more = extra(basis.reference_images ?? 0, basis.reference_audios ?? 0);
+      return {
+        estimated_usd: round(video.estimated_usd + more.estimated_usd),
+        max_cost_usd: round(video.max_cost_usd + more.max_cost_usd),
+      };
+    },
+  };
+}
+
 export const SPEECH_TO_TEXT = "fal-ai/elevenlabs/speech-to-text";
 export const SEEDANCE_REFERENCE = "bytedance/seedance-2.5/reference-to-video";
 export const SEEDANCE_IMAGE = "bytedance/seedance-2.5/image-to-video";
+export const SEEDANCE_FLASH_REFERENCE = "bytedance/seedance-2.5/flash/reference-to-video";
+export const WAN_REFERENCE = "alibaba/wan-3.0/reference-to-video";
+export const H3_REFERENCE = "minimax/h3/reference-to-video";
+export const H3_MAX_REFERENCE = "minimax/h3-max/reference-to-video";
 
 // https://fal.ai/models/bytedance/seedance-2.5/reference-to-video/llms.txt and
 // .../image-to-video/llms.txt, read 2026-11-21: "For 480p ... roughly $0.2205
@@ -73,12 +95,33 @@ export const SEEDANCE_IMAGE = "bytedance/seedance-2.5/image-to-video";
 // Only 720p is listed: all video is generated at 720p (design 8).
 const SEEDANCE = perVideoSecond({ "720p": 0.473 });
 
+// H3 Max includes 4,096 reference tokens, then charges $0.02 per 1,000. A
+// square image is 1,024 tokens. fal's page does not say what other shapes or
+// audio cost, so the estimate counts 1,024 for each file and the ceiling
+// 2,048. The result reports `reference_tokens`, which settles it.
+const h3MaxTokens = (files: number, each: number) => (Math.max(0, files * each - 4096) / 1000) * 0.02;
+
 const PRICES: Record<string, Price> = {
   // https://fal.ai/models/fal-ai/elevenlabs/speech-to-text/llms.txt, read 2026-11-20:
   // "Price: $0.03 per minutes". Another source said $0.008/min; the live page settles it.
   [SPEECH_TO_TEXT]: perAudioMinute(0.03),
   [SEEDANCE_REFERENCE]: SEEDANCE,
   [SEEDANCE_IMAGE]: SEEDANCE,
+  // The four below: https://fal.ai/models/<endpoint>/llms.txt, read 2026-12-16.
+  // "for 720p ... roughly $0.3024 per second of generated video"; audio is included.
+  [SEEDANCE_FLASH_REFERENCE]: perVideoSecond({ "720p": 0.3024 }),
+  // "For every second of video you generate ... $0.10 720p".
+  [WAN_REFERENCE]: perVideoSecond({ "720p": 0.1 }),
+  // "$0.06 per second at 768p ... the first 5 reference images are free and each additional image costs $0.08".
+  [H3_REFERENCE]: withReferences(perVideoSecond({ "768P": 0.06 }), "$0.08 per reference image after the fifth", (images) => {
+    const usd = Math.max(0, images - 5) * 0.08;
+    return { estimated_usd: usd, max_cost_usd: usd };
+  }),
+  // "$0.08 for 768p", plus reference tokens.
+  [H3_MAX_REFERENCE]: withReferences(perVideoSecond({ "768P": 0.08 }), "$0.02 per 1,000 reference tokens after 4,096", (images, audios) => ({
+    estimated_usd: h3MaxTokens(images + audios, 1024),
+    max_cost_usd: h3MaxTokens(images + audios, 2048),
+  })),
 };
 
 export class UnpricedError extends Error {}
