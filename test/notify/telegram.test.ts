@@ -1,7 +1,8 @@
+import type { Message } from "openboardlol";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { earlyNotice } from "../../src/board/gate.ts";
 import { withoutProviderKeys } from "../../src/gateway/keys.ts";
-import { runNotify, sendTelegram, TelegramError, telegramSettings } from "../../src/notify/telegram.ts";
+import { notificationFor, runNotify, sendTelegram, TelegramError, telegramSettings } from "../../src/notify/telegram.ts";
 import { testConfig, waitFor } from "../conductor/helpers.ts";
 import { startBoard, type TestBoard } from "../helpers/board.ts";
 
@@ -40,21 +41,23 @@ test("forwards packets, notices and alerts for the owner, and nothing else; a re
   await waitFor("two messages", async () => sent.length >= 2);
   await first.stop();
 
-  await tb.as("gateway").post("alerts", "@local Stage `render` failed 3 times");
+  await tb.as("gateway").post("alerts", "@local Stage render (revision 1) of run r1 failed 3 times and is left failed. Last reason: long");
   const second = start(send);
   await waitFor("the alert", async () => sent.length >= 3);
   await second.stop();
 
   expect(sent).toHaveLength(3);
-  expect(sent[0]).toContain("About your reply (notify-test, r1)");
-  expect(sent[0]).toContain("not counted");
-  expect(sent[1]).toContain("Waiting for your decision (notify-test, r1)\n\nTake review: t1 (revision 1)");
-  expect(sent[0]).toContain(`thread=${gate}`);
-  expect(sent[1]).toMatch(/http:\/\/x\/y$/);
-  expect(sent[1]).not.toContain("private detail");
-  expect(sent[2]).toContain("Alert (notify-test)\n\nStage render failed 3 times");
-  expect(sent.join()).not.toContain("@local");
+  // One short line each, and nothing to click.
+  expect(sent).toEqual(["A reply of yours was not counted", "Ready: Take review: t1", "Failed: render"]);
 }, 30_000);
+
+test("a spend says how many and how much", () => {
+  const message = {
+    by: { handle: "local/conductor" }, mentions: [{ handle: "local" }],
+    text: "@local **Spend approval: t1** (revision 1) 2 videos, about $1.26, at most $1.43.\n\nReview page: http://x/y",
+  } as unknown as Message;
+  expect(notificationFor(testConfig(tb), "approvals/r1", message)).toBe("Approve 2 videos? $1.26");
+});
 
 test("sendTelegram posts to the chat, and its errors never hold the token", async () => {
   const calls: { url: string; body: unknown }[] = [];

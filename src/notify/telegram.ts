@@ -74,7 +74,11 @@ export async function sendTelegram(settings: TelegramSettings, text: string, opt
   );
 }
 
-/** The Telegram text for a board message, or null when it is not for the owner's phone. */
+/**
+ * The Telegram text for a board message, or null when it is not for the
+ * owner's phone. One short line and no links: it says to come and look, and
+ * the approval page and the board have the rest.
+ */
 export function notificationFor(config: Config, channel: string, message: Message): string | null {
   if (channel !== ALERTS && !channel.startsWith("approvals/")) return null;
   // Only our own code speaks here: an agent that mentions the owner does not reach the phone.
@@ -82,20 +86,19 @@ export function notificationFor(config: Config, channel: string, message: Messag
   if (message.deleted_at) return null;
   if (!message.mentions?.some((m) => m.handle === config.owner && !m.profile)) return null;
 
-  // The first paragraph says what is wanted; a packet's items stay on the board.
-  const lead = message.text
-    .replaceAll(`@${config.owner}`, "")
-    .trim()
-    .split(/\n\s*\n/)[0]!
-    .replace(/\*\*|`/g, "")
-    .trim();
-  const review = /^Review page: (https?:\/\/\S+)$/m.exec(message.text)?.[1];
-  const head = channel === ALERTS ? "Alert" : review ? "Waiting for your decision" : "About your reply";
-  const url = new URL(config.boardUrl);
-  url.search = new URLSearchParams({ board: config.boardName, channel, thread: message.thread_id }).toString();
-  const where = channel === ALERTS ? config.boardName : `${config.boardName}, ${channel.slice(channel.indexOf("/") + 1)}`;
-  return `${head} (${where})\n\n${lead.length > 1000 ? `${lead.slice(0, 999)}…` : lead}\n\n${channel !== ALERTS && review ? review : url}`;
+  if (channel === ALERTS) {
+    const stage = /^@\S+ Stage (\S+)/.exec(message.text)?.[1];
+    return stage ? `Failed: ${short(stage)}` : "Problem: see the board";
+  }
+  if (!/^Review page: /m.test(message.text)) return "A reply of yours was not counted";
+  const first = message.text.split("\n")[0]!;
+  const cost = /(\d+ videos?), about (\$[\d.]+)/.exec(first);
+  if (cost) return `Approve ${cost[1]}? ${cost[2]}`;
+  const title = /\*\*(.+?)\*\*/.exec(first)?.[1];
+  return title ? `Ready: ${short(title)}` : "Ready for your review";
 }
+
+const short = (text: string) => (text.length > 60 ? `${text.slice(0, 59)}…` : text);
 
 export interface NotifyOptions {
   signal?: AbortSignal;

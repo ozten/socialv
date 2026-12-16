@@ -128,10 +128,9 @@ TELEGRAM_CHAT_ID=...     # for a private chat, your own numeric user ID
 Open a chat with the bot and press Start once, since a bot cannot write first.
 Then check it with `SOCIALV_PROJECT_DIR=projects/<project> bin/socialv notify --test`.
 An existing bot can be reused: socialv never reads the bot's incoming
-messages, so it does not interfere with the program that does. Messages hold
-the review's title and cost, or the alert's text, and a link, and they pass
-through Telegram's servers. An approval's link opens only on the computer that
-runs socialv, and an alert's only where the board is reachable.
+messages, so it does not interfere with the program that does. Each message is
+one short line without links, such as `Approve 2 videos? $1.26`; open the
+approval page for the rest. Messages pass through Telegram's servers.
 
 ## Using a network board
 
