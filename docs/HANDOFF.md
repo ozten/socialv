@@ -33,7 +33,8 @@ Full notes: `docs/cost-optimization.md`, "Other video models to test".
 MiniMax in scenes 3, 7 and 20, "they are all acceptable". Seedance's sound was
 much better: the background sounded like a lake, and the sound effects of the
 hands were much better too. The MiniMax prompts asked for the same sounds as
-the Seedance ones, so the difference is the model.
+the Seedance ones, so the difference is the model. Then, by scene: on scene 3
+H3 and H3 Max are "both great"; on scene 20 both are acceptable.
 
 The details below are the agent's reading of still frames: the agent cannot
 hear audio or judge lip sync.

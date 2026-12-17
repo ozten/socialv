@@ -134,8 +134,8 @@ background sound: the owner found that version clean, and still heard the fault
 in one that stretched the word to shorten the pause.
 
 **Scenes 3 and 20 on the two MiniMax models, 2026-12-16 ($1.42).** One take
-each, 5 s, about 11 s to make. The owner found both
-acceptable. From frames: H3 Max
+each, 5 s, about 11 s to make. The owner: scene 3
+is great on both models, scene 20 acceptable on both. From frames: H3 Max
 followed the prompts in both. H3 put a wrongly labelled bottle in her hand at the
 end of scene 3, which asks for none, and in scene 20 gave her a ring and panned
 away from the bottle. Both refused scenes 7-12 at first: they take images with a
