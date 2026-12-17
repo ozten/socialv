@@ -144,7 +144,8 @@ width of 0.4 to 2.5 times the height, and the hands picture was narrower.
 **Sound, 2026-12-16.** The owner found the MiniMax and LTX takes acceptable, but
 Seedance's sound much better: its background sounded like a lake, and its sound
 effects for the hands were much better. The prompts asked MiniMax for the same
-sounds. Count the work of adding sound when comparing prices.
+sounds. Mixing Seedance's lake sound under the H3 Max and LTX
+takes of scene 6 helped, but the owner still preferred Seedance's own sound.
 
 LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
 

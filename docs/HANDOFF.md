@@ -36,6 +36,11 @@ hands were much better too. The MiniMax prompts asked for the same sounds as
 the Seedance ones, so the difference is the model. Then, by scene: on scene 3
 H3 and H3 Max are "both great"; on scene 20 both are acceptable.
 
+**Sound test:** Seedance's lake sound (`full-1-s04` joined to `full-2-s04`) was
+mixed under the H3 Max and LTX takes of scene 6, at the level of Seedance's own
+background. The owner: better, but not as good as Seedance. The mixes are
+`renders/local/s06-mix-*.mp4`.
+
 The details below are the agent's reading of still frames: the agent cannot
 hear audio or judge lip sync.
 
@@ -53,11 +58,8 @@ hear audio or judge lip sync.
 
 ## Waiting on the owner
 
-- **What to do about sound.** Suggested: lay the lake sound from a Seedance take
-  without speech (`full-1-s04`, `full-2-s04`) under the cheaper takes, which
-  costs nothing, and keep Seedance for hands and product. Not tried.
-- **Next local test.** LTX passed scene 6; scene 3 is suggested. It needs a
-  finished starting picture of her on the phone.
+- **What the next video is.** On 2026-12-16 the owner closed the model tests and
+  asked to move on to new content. No more sound mixes or scene 3 tests.
 - **Open reviews**, all just "have you looked at these"; none spends money:
 
 | Review | State |
