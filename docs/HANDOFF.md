@@ -62,7 +62,7 @@ hear audio or judge lip sync.
 - **Tire ad, run `tire-ad-01`.** The owner wants the full short made twice, with
   MiniMax H3 Max and with LTX-2.5 locally, and Seedance only for clips with real
   quality problems. The five MiniMax clips (plan `tire-h3max`, $2.08) are approved
-  and edited: `renders/cuts/tire-minimax.mp4`. The LTX clips are made by
+  and edited: `renders/cuts/tire-minimax.mp4`. The owner: "is great". The LTX clips are made by
   `renders/local/ltx/mac.sh`; then `renders/cuts/cut.sh` edits them to the same
   timing. Plan `tire-1` (Seedance, $12.30) is superseded: do not run it.
 - **Approvals do not reach an agent by themselves.** Watch the conductor's output
