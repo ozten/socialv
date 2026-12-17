@@ -1,6 +1,6 @@
 # Handoff
 
-Written 2026-12-17, 11:45 PST. Code and docs are on `main` and pushed. Delete or
+Written 2026-12-17, 12:50 PST. Code and docs are on `main` and pushed. Delete or
 rewrite this file when it goes stale.
 
 ## What we are doing
@@ -21,54 +21,63 @@ Design, read this first: `docs/plans/2026-12-17-ideation-pipeline-design.md`.
 
 ## Where the patio video stands
 
-Phases: pitch, story ("why we care"), place, visual, storyboard, then a render plan.
+Phases: pitch, story ("why we care"), place, visual, storyboard, then a render
+plan. `idea.json` holds the current phase, round and every decision: read it
+before trusting this table.
 
-| Idea (`ideas/<id>`) | State |
+| Idea (`ideas/<id>`) | State on 2026-12-17, 12:50 PST |
 |---|---|
-| Pickup at Four (`sold-to-me`) | Greenlit at pitch. **Needs story round 1** |
-| The Last Chair (`last-chair`) | Greenlit at pitch. **Needs story round 1** |
-| The Shed Is Right There (`the-long-carry`) | Pitch waiting for the owner |
+| One Dollar (`sold-to-me`, was "Pickup at Four") | Visual round 1 waiting for the owner |
+| The Last Chair (`last-chair`) | Visual round 1 waiting for the owner |
+| The Shed Is Right There (`the-long-carry`) | Story round 1 waiting for the owner |
 | Five Chairs (`sixth-chair`) | Archived by the owner: "Kind of a weird story" |
 
 Everything is in `projects/saturday-wash/runs/patio-01/` (git ignores it):
-`brief.md`, `spread/` (all eight pitches and the rankings; five were cut before
-the owner saw them, and are not in the archive), `ideas/`, `tools/`.
+`brief.md`, `spread/`, `ideas/`, `tools/`.
 
-**The story loop:**
+What the owner has said, which outranks the critics:
 
-- `sold-to-me` finished. The winner is `ideas/sold-to-me/drafts-story-r1/best.json`,
-  and `log.json` beside it says how it won. Start at step 1 below.
-- `last-chair` **failed after its two first drafts**: Gemini ran out of answer
-  space (`MAX_TOKENS`) while rewriting. The limit in `src/ideas/panel.ts` has been
-  raised since, so run it again. It starts over. Check that `best.json` appears:
-  a failed loop can still end a shell command with exit code 0.
+- The Shed: the journey and the coffee stops are the video. She sits in the dirty
+  chair the whole way and cleans it only at the barn, at the end. No brand card.
+- The brand card goes in some videos, not all, as a test. One Dollar has it; the
+  other two do not. `brief.md` says so.
+
+To fix in the storyboards:
+
+- One Dollar: her bun and phone must be clear in the last shadow. `place.png`
+  still shows white straps; they are dark blue now.
+- The Last Chair: the worn places must look trodden, not round. Critics find the
+  opening, with her head out of the picture, risky.
+- The Shed: the chair is dark green, so the haze shows.
+
+**One phase of one idea:**
 
 ```sh
 P=projects/saturday-wash/runs/patio-01
 SOCIALV_PROJECT_DIR=projects/saturday-wash \
-  npx tsx $P/tools/develop.mts last-chair story $P/tools/job_story.txt
+  npx tsx $P/tools/develop.mts <id> <phase> $P/tools/job_<phase>_<id>.txt <last version>
 ```
 
-It has Claude and Gemini each write a draft, keeps the one the panel prefers,
-then tries two rewrites, each kept only if most critics prefer it. It took more
-than four minutes an idea. Paths to this repository are written into it. For later
-phases it takes a fourth argument, the last version's name, such as `story-r1`, and
-needs its own job file.
+`<last version>` is such as `place-r1`. Claude and Gemini each write a draft, the
+panel picks one, then two rewrites are kept only if most critics prefer them. Five
+to ten minutes; loops for different ideas can run together. Write the job file
+first: what is fixed, what this phase must find, what the critics keep saying. The
+existing ones in `tools/` are the pattern. Check that `best.json` appears. It
+always writes to `drafts-<phase>-r1`: for another round, copy that folder first.
 
-Then, for each idea:
+Then:
 
-1. Read `best.json` critically, against `brief.md` and the product label.
-2. Make a picture from its `one_image`: `tools/img.py --size 1K --out ... --prompt
-   FILE ref...`, with `assets/actor/presenter_sheet.png` as a reference when she
-   is in it. Look at the picture.
-3. Write `ideas/<id>/story-r1.json` (schema `IdeaVersion` in
-   `src/schemas/idea.ts`: `v`, `logline`, `changed`, `text`, `beats`, `picture`;
-   no `one_image`).
-4. Run `socialv critique`, then let `socialv ideas` open the review.
-
-Write the version file last: `socialv ideas` opens the review within seconds
-of its appearing, so do steps 1 to 4 in a draft name and stop it, or accept that
-the critics' notes arrive a minute later.
+1. Read `best.json` and the critics' notes against `brief.md`, the owner's words
+   and the label. Its `changed` describes earlier drafts; rewrite it for the owner
+   and say what was dropped.
+2. Make the picture (`tools/img.py --size 1K --out ... --prompt FILE ref...`, with
+   `assets/actor/presenter_sheet.png` when she is in it). Look at it. A second
+   pass that says "make Image 2 again, change only this" fixes faults well. In the
+   visual phase, make the first and last frames.
+3. Write `ideas/<id>/<phase>-r<round>.json` (schema `IdeaVersion` in
+   `src/schemas/idea.ts`). Beats can have a `picture` too.
+4. Run `socialv critique`. The review opens as soon as the file appears, so the
+   critics' notes arrive a minute later.
 
 ## Running things
 
@@ -88,8 +97,9 @@ bin/socialv critique --run patio-01 --idea <id>
   `again: <note>`, `archive: <reason>`, or for the conductor `gate ...: approve`,
   `revise`, `reject`. Decisions made while it is stopped are applied when it
   starts. Check before saying something is still waiting.
-- The previous session stopped everything it ran: the app on port 7980, `ideas`,
-  both workers and `notify`. Start what you need. The app on port 7979 belongs to
+- At the time of writing the app on port 7980 and `ideas` are running; the workers
+  and `notify` are not. They stop with the session that started them, so check and
+  start what you need. The app on port 7979 belongs to
   another session and has older code, without the ideas page.
 - Telegram alerts come only while `notify` runs.
 - `up` starts everything for one render plan and exits when its last review is
