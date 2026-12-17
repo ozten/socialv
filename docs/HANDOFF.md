@@ -59,10 +59,16 @@ hear audio or judge lip sync.
 
 ## Waiting on the owner
 
-- **Tire ad, run `tire-ad-01`: spend approval for plan `tire-1`** (five Seedance
-  takes). Script by Gemini 4 Neon (`gemini-4-neon`), storyboard, first frames and a
-  timed draft are in the run folder. After approval: render, review, edit.
-  Time-lapse photos, shutter clicks and the end card are made in the edit.
+- **Tire ad, run `tire-ad-01`.** The owner wants the full short made twice, with
+  MiniMax H3 Max and with LTX-2.5 locally, and Seedance only for clips with real
+  quality problems. The five MiniMax clips (plan `tire-h3max`, $2.08) are approved
+  and edited: `renders/cuts/tire-minimax.mp4`. The LTX clips are made by
+  `renders/local/ltx/mac.sh`; then `renders/cuts/cut.sh` edits them to the same
+  timing. Plan `tire-1` (Seedance, $12.30) is superseded: do not run it.
+- **Approvals do not reach an agent by themselves.** Watch the conductor's output
+  for `gate ...: approve`, `revise` or `reject`.
+- **hebot is shared with ChatStream**, which starts a 43 GB model server there
+  whenever it opens. LTX does not fit beside it.
 - **Open reviews**, all just "have you looked at these"; none spends money:
 
 | Review | State |
