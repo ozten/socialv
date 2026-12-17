@@ -155,6 +155,16 @@ Orin 64 GB. We found no published timing for either machine.
 
 None of the model pages mentions the Jetson or ARM64.
 
+**LTX-2.5 on the Mac Studio, 2026-12-16.** `dgrauet/ltx-2-mlx` with
+`dgrauet/ltx-2.5-mlx-q8` (45 GB without the dev transformer and the LoRA),
+`a2v --distilled`: scene 6 from one photo and Lauren's recording, 7 s at
+704x1280 in 12 min 46 s, 42 GB peak memory. 2 s at 448x832 took 1 min 44 s.
+Face and bottle hold up in still frames. It needs
+`AGX_RELAX_CDM_CTXSTORE_TIMEOUT=1` while the display is on, or macOS stops it,
+and a recording at least as long as the clip (pad it with silence). It starts
+from a finished picture rather than reference sheets, so it needs that picture
+first.
+
 ## Ideas not tried yet
 
 - **Flash tier for hands-only takes.** About 36% cheaper per second. Worth
