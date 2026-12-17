@@ -34,11 +34,9 @@ Everything is in `projects/saturday-wash/runs/patio-01/` (git ignores it):
 `brief.md`, `spread/` (all eight pitches and the rankings; five were cut before
 the owner saw them, and are not in the archive), `ideas/`, `tools/`.
 
-**The story loop was running when this was written**, for both greenlit ideas. It
-may have been stopped by the restart. Look in `ideas/<id>/drafts-story-r1/`:
-
-- `log.json` and `best.json` there: it finished. `log.json` says which draft won.
-- Not there: check that no `develop.mts` is still running, then run it again.
+**The story loop has finished for both greenlit ideas.** The winners are
+`ideas/<id>/drafts-story-r1/best.json`; `log.json` beside each says how it won.
+Start at step 1 below. To run the loop again, or for a later phase:
 
 ```sh
 P=projects/saturday-wash/runs/patio-01
@@ -85,10 +83,9 @@ bin/socialv critique --run patio-01 --idea <id>
   `again: <note>`, `archive: <reason>`, or for the conductor `gate ...: approve`,
   `revise`, `reject`. Decisions made while it is stopped are applied when it
   starts. Check before saying something is still waiting.
-- When this was written the previous session was running `review --port 7980`,
-  `ideas --run patio-01`, `worker --role envelopes`, `worker --role gateway` and
-  `notify`. They may stop with it. The app on port 7979 belongs to another
-  session and has older code, without the ideas page.
+- The previous session stopped everything it ran: the app on port 7980, `ideas`,
+  both workers and `notify`. Start what you need. The app on port 7979 belongs to
+  another session and has older code, without the ideas page.
 - Telegram alerts come only while `notify` runs.
 - `up` starts everything for one render plan and exits when its last review is
   decided.
