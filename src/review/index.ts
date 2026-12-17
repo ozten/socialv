@@ -14,7 +14,7 @@ import { formatGateDecision, parseGateReply, reviseShots, type GateDecision } fr
 import { gatesChannel, STUDIO } from "../channels.ts";
 import type { Config } from "../config.ts";
 import { allowed, APPROVAL_JS, approvalHtml, findGate, homeHtml, inboxHtml, loadApproval, versionOf, waitingGates, type Approval } from "./approvals.ts";
-import { IDEAS_JS, ideasHtml, ideasTile, loadIdeasView, waiting as ideaWaiting } from "./ideas.ts";
+import { IDEAS_JS, ideasHtml, ideasTile, loadIdeasView, stageOf, waiting as ideaWaiting } from "./ideas.ts";
 import { loadProject, PROJECT_JS, projectHtml } from "./project.ts";
 import { documentHtml, encodePath, escapeHtml, fileKind, formatBytes } from "./html.ts";
 
@@ -128,8 +128,9 @@ async function handle(config: Config, runsRoot: string, req: IncomingMessage, re
   if (segments.length === 2 && segments[0] === "app" && segments[1] === "ideas.js") {
     return send(res, req, 200, "text/javascript; charset=utf-8", IDEAS_JS);
   }
-  if (segments.length === 2 && segments[0] === "ideas") {
-    const view = SAFE.test(segments[1]!) ? await loadIdeasView(config, segments[1]!) : null;
+  const stage = stageOf(segments[0]!);
+  if (segments.length === 2 && (segments[0] === "ideas" || stage)) {
+    const view = SAFE.test(segments[1]!) ? await loadIdeasView(config, segments[1]!, stage ?? null) : null;
     if (!view || (view.ideas.length === 0 && view.problems.length === 0)) return notFound(req, res);
     return send(res, req, 200, "text/html; charset=utf-8", ideasHtml(view));
   }

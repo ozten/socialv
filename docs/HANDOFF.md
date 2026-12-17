@@ -107,7 +107,9 @@ bin/socialv critique --run patio-01 --idea <id>
 
 Ideas page:
 
-http://127.0.0.1:7980/ideas/patio-01
+http://127.0.0.1:7980/ideas/patio-01 is the overview. Each stage has its own page:
+`/pitches/patio-01`, `/stories/`, `/places/`, `/visuals/` and `/storyboards/`. Give
+the owner the link of the stage.
 
 ## The panel of critics
 

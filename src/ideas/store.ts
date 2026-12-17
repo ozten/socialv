@@ -3,7 +3,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { runDir, type Config } from "../config.ts";
-import { Idea, IDEA_ID, IdeaVersion, Panel, PHASES, type IdeaDecision } from "../schemas/idea.ts";
+import { Idea, IDEA_ID, IdeaVersion, Panel, PHASES, type IdeaDecision, type Phase } from "../schemas/idea.ts";
 import { readIfExists, sha256, writeAtomic } from "../step/files.ts";
 
 export const ideasDir = (config: Config, run: string) => path.join(runDir(config, run), "ideas");
@@ -35,8 +35,15 @@ export async function loadIdea(config: Config, run: string, id: string): Promise
   if (text === null) throw new Error(`there is no idea ${id} in run ${run}`);
   const idea = parse(Idea, `${id}/idea.json`, text);
   if (idea.id !== id) throw new Error(`${id}/idea.json names itself ${idea.id}`);
+  return loadVersion(config, run, idea, idea);
+}
+
+/** An idea with the version of one phase and round. */
+async function loadVersion(config: Config, run: string, idea: Idea, at: { phase: string; round: number }): Promise<LoadedIdea> {
+  const { id } = idea;
+  const dir = ideaDir(config, run, id);
   const out: LoadedIdea = { idea, version: null, panel: null, panelStale: false, problem: null };
-  const name = versionName(idea);
+  const name = versionName(at);
   try {
     const raw = await readIfExists(path.join(dir, `${name}.json`));
     if (raw === null) return out;
@@ -50,6 +57,12 @@ export async function loadIdea(config: Config, run: string, id: string): Promise
     out.problem = (error as Error).message;
   }
   return out;
+}
+
+/** The version the owner greenlit in a phase, or null when the idea has not passed it. */
+export async function loadGreenlit(config: Config, run: string, idea: Idea, phase: Phase): Promise<LoadedIdea | null> {
+  const decision = idea.decisions.findLast((d) => d.phase === phase && d.kind === "greenlight");
+  return decision ? loadVersion(config, run, idea, decision) : null;
 }
 
 /** Every idea of a run, by id, and the folders that do not hold a usable one. */

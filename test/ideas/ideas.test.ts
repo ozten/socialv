@@ -23,7 +23,7 @@ const idea = (id: string, over: object = {}) => writeRunFile(tb, run, `ideas/${i
 const write = (id: string, name: string, value: unknown) => writeRunFile(tb, run, `ideas/${id}/${name}.json`, value);
 const load = (id: string) => loadIdea(configOf(tb), run, id);
 const pass = () => ideaPass(configOf(tb), run);
-const pageOf = async () => (await fetch(`${server.url}/ideas/${run}`)).text();
+const pageOf = async (page = "ideas") => (await fetch(`${server.url}/${page}/${run}`)).text();
 
 /** The gate and packet on an idea's card. */
 async function card(id: string) {
@@ -78,6 +78,8 @@ describe("ideas", () => {
 
     const home = await (await fetch(`${server.url}/`)).text();
     expect(home).toContain("Review 3 ideas");
+    expect(home).toContain(`href="/pitches/${run}"`);
+    expect(threads.some((t) => t.root.text.includes(`/pitches/${run}`))).toBe(true);
     expect(home).not.toContain("Nothing is waiting");
     const html = await pageOf();
     expect(html).not.toContain(HOSTILE);
@@ -125,6 +127,31 @@ describe("ideas", () => {
     await decide(second.gate!, { packet: second.packet, kind: "greenlight" });
     await pass();
     expect((await load("round")).idea.status).toBe("ready");
+  });
+
+  it("have a page for each phase, which keeps what was greenlit there", async () => {
+    await idea("stay", { phase: "place" });
+    await write("stay", "place-r1", version("by the oak"));
+    await pass();
+    const before = await pageOf("places");
+    expect(before).toContain("by the oak");
+    expect(before).toContain("data-gate=");
+    expect(before).toContain('aria-current="page">Places (1 waiting)');
+    expect(await pageOf("visuals")).not.toContain("by the oak");
+
+    const at = await card("stay");
+    await decide(at.gate!, { packet: at.packet, kind: "greenlight" });
+    await pass();
+    const after = await pageOf("places");
+    expect(after).toContain("by the oak");
+    expect(after).toContain("You greenlit this. The idea is now at: visual idea.");
+    expect(after).not.toContain("data-gate=");
+    expect(await pageOf("visuals")).toContain("Being worked on");
+    // The last phase keeps an idea that is ready for video; its second round was the one greenlit.
+    const boards = await pageOf("storyboards");
+    expect(boards).toContain("second");
+    expect(boards).toContain("It is ready for video");
+    expect((await fetch(`${server.url}/nonsense/${run}`)).status).toBe(404);
   });
 
   it("take a decision only from the owner", async () => {

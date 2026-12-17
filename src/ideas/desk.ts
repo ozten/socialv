@@ -9,7 +9,7 @@ import { connect } from "../board/connect.ts";
 import { formatGateDecision, packetIndex, parseGateReply, type GateDecision } from "../board/gate.ts";
 import { CONDUCTOR, gatesChannel, STUDIO } from "../channels.ts";
 import { handleOf, type Config } from "../config.ts";
-import { PHASES, type Idea, type IdeaDecision } from "../schemas/idea.ts";
+import { PHASES, type Idea, type IdeaDecision, type Phase } from "../schemas/idea.ts";
 import { decided, loadIdeas, saveIdea, type LoadedIdea } from "./store.ts";
 
 /** What each phase asks of an idea, for the owner. */
@@ -30,7 +30,20 @@ export interface IdeaGate {
   decision: { value: GateDecision; message: Message } | null;
 }
 
-export const ideasPath = (run: string) => `/ideas/${encodeURIComponent(run)}`;
+/** Each phase has a page of its own, so a link keeps showing the same stage when an idea moves on. */
+export const STAGE_PAGES: Record<Phase, string> = {
+  pitch: "pitches",
+  story: "stories",
+  place: "places",
+  visual: "visuals",
+  storyboard: "storyboards",
+};
+
+/** The page for ideas in these phases: the phase's own, or the overview when there are several. */
+export function ideasPath(run: string, phases: Iterable<Phase> = []): string {
+  const [only, ...others] = new Set(phases);
+  return `/${only && others.length === 0 ? STAGE_PAGES[only] : "ideas"}/${encodeURIComponent(run)}`;
+}
 export const gateKey = (idea: string, phase: string, round: number) => `${idea} ${phase} ${round}`;
 
 /** The review threads of a run's ideas, by idea, phase and round. Only those of `wanted` have their replies read. */
@@ -98,7 +111,7 @@ async function open(config: Config, board: Board, run: string, l: LoadedIdea, ex
     l.version!.logline,
     "",
     `Files: \`ideas/${idea.id}/\``,
-    `Decide at ${config.reviewUrl.replace(/\/+$/, "")}${ideasPath(run)}, or reply here with one of:`,
+    `Decide at ${config.reviewUrl.replace(/\/+$/, "")}${ideasPath(run, [idea.phase])}, or reply here with one of:`,
     "",
     "- `approve`: on to the next phase",
     "- `revise: <note>`: another round of this phase",
@@ -133,6 +146,7 @@ export async function ideaPass(config: Config, run: string, board: Board = conne
   if (ready.length === 0) return out;
   const gates = await ideaGates(config, board, run, new Set(ready.map(currentKey)));
   const newGates: string[] = [];
+  const phases: Phase[] = [];
   for (const l of ready) {
     const gate = gates.get(currentKey(l));
     if (gate?.decision) {
@@ -151,6 +165,7 @@ export async function ideaPass(config: Config, run: string, board: Board = conne
       out.decided.push({ idea, decision });
     } else if (!gate?.packet) {
       newGates.push(await open(config, board, run, l, gate));
+      phases.push(l.idea.phase);
       out.opened.push(l.idea.id);
     } else if (gate.root.task?.state === "ready") {
       await block(config, board, gate.id);
@@ -161,7 +176,7 @@ export async function ideaPass(config: Config, run: string, board: Board = conne
     const n = newGates.length;
     const key = createHash("sha256").update(newGates.join()).digest("hex").slice(0, 32);
     await board.post(gatesChannel(run), {
-      text: `@${config.owner} **${n} idea${n === 1 ? "" : "s"} to review**\n\nReview page: ${config.reviewUrl.replace(/\/+$/, "")}${ideasPath(run)}`,
+      text: `@${config.owner} **${n} idea${n === 1 ? "" : "s"} to review**\n\nReview page: ${config.reviewUrl.replace(/\/+$/, "")}${ideasPath(run, phases)}`,
       id: `ideas-${key}`,
     });
     for (const id of newGates) await block(config, board, id);

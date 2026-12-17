@@ -83,7 +83,9 @@ exists, and waiting for the owner after that.
   prints a line for each. It uses no language model.
 - `socialv critique --run <id> --idea <id>` runs the panel on an idea's current
   version.
-- The app's `/ideas/<run>` page shows the cards side by side. A decision is a
+- The app's `/ideas/<run>` page shows the cards side by side. Each phase has its
+  own page with what waits there and what was greenlit there: `/pitches/<run>`,
+  `/stories/`, `/places/`, `/visuals/` and `/storyboards/`. A decision is a
   reply on the board, like every other decision.
 
 The render conductor is not used here: in it, one rejected gate ends the whole

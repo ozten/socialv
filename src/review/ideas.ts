@@ -1,13 +1,14 @@
-// The ideas page: every idea waiting for the owner, side by side, each with
-// its own decision. What is being worked on and what is archived is below.
+// The ideas pages. The overview has every idea waiting for the owner, side by
+// side, each with its own decision, then what is being worked on and what is
+// archived. Each phase also has a page: what waits there, and what was greenlit.
 
 import { connect } from "../board/connect.ts";
 import { STUDIO } from "../channels.ts";
 import type { Config } from "../config.ts";
-import { currentKey, ideaGates, ideasPath, PHASE_NAMES, reviewable, type IdeaGate } from "../ideas/desk.ts";
+import { currentKey, ideaGates, ideasPath, PHASE_NAMES, reviewable, STAGE_PAGES, type IdeaGate } from "../ideas/desk.ts";
 import { verdict } from "../ideas/panel.ts";
-import { loadIdeas, versionName, type LoadedIdea } from "../ideas/store.ts";
-import { PHASES, type PanelResult } from "../schemas/idea.ts";
+import { loadGreenlit, loadIdeas, versionName, type LoadedIdea } from "../ideas/store.ts";
+import { PHASES, type PanelResult, type Phase } from "../schemas/idea.ts";
 import { encodePath, escapeHtml, STYLE } from "./html.ts";
 
 export interface IdeasView {
@@ -16,9 +17,16 @@ export interface IdeasView {
   problems: string[];
   /** Why the board could not be read. Nothing can be decided then. */
   boardError: string | null;
+  /** The phase this page is about, or null for the overview. */
+  stage: Phase | null;
+  /** The versions greenlit in that phase. */
+  greenlit: LoadedIdea[];
 }
 
-export async function loadIdeasView(config: Config, run: string): Promise<IdeasView> {
+/** The phase a page's name stands for: `storyboards`. Undefined for any other name. */
+export const stageOf = (page: string) => PHASES.find((p) => STAGE_PAGES[p] === page);
+
+export async function loadIdeasView(config: Config, run: string, stage: Phase | null = null): Promise<IdeasView> {
   const { ideas, problems } = await loadIdeas(config, run);
   let gates = new Map<string, IdeaGate>();
   let boardError: string | null = null;
@@ -30,7 +38,8 @@ export async function loadIdeasView(config: Config, run: string): Promise<IdeasV
       boardError = error instanceof Error ? error.message : String(error);
     }
   }
-  return { run, problems, boardError, ideas: ideas.map((loaded) => ({ loaded, gate: gates.get(currentKey(loaded)) ?? null })) };
+  const greenlit = stage ? (await Promise.all(ideas.map(({ idea }) => loadGreenlit(config, run, idea, stage)))).filter((l) => l !== null) : [];
+  return { run, problems, boardError, stage, greenlit, ideas: ideas.map((loaded) => ({ loaded, gate: gates.get(currentKey(loaded)) ?? null })) };
 }
 
 type Shown = IdeasView["ideas"][number];
@@ -39,6 +48,14 @@ type Shown = IdeasView["ideas"][number];
 export const waiting = ({ loaded, gate }: Shown) => reviewable(loaded) && gate !== null && gate.packet !== null && gate.decision === null;
 
 const ORIGIN = { scratch: "From scratch", yours: "Your idea", push: "Your idea, pushed further", clone: "From a video" } as const;
+
+const STAGE_TITLES: Record<Phase, string> = {
+  pitch: "Pitches",
+  story: "Stories",
+  place: "Places",
+  visual: "Visual ideas",
+  storyboard: "Storyboards",
+};
 
 const IDEAS_STYLE = `
 main { max-width: 84rem; }
@@ -69,6 +86,9 @@ summary { cursor: pointer; }
 .beats img { width: 8rem; }
 .critic { border-top: 1px solid var(--line); padding: .5rem 0; }
 .critic p { margin: .25rem 0; }
+.stages { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 1rem 0; padding: 0; list-style: none; }
+.stages a { display: inline-block; padding: .4rem 0; }
+.stages a[aria-current] { color: var(--fg); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--accent); }
 .list { list-style: none; padding: 0; }
 .list li { padding: .5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 `;
@@ -103,7 +123,8 @@ ${v.harshest ? `<p class="note"><strong>Biggest doubt (${e(v.harshest.seat.id)})
 <details><summary>What each critic said</summary>${l.panel.results.map(critic).join("\n")}</details>`;
 }
 
-function card(run: string, shown: Shown): string {
+/** `past`: greenlit in an earlier phase, so there is nothing to decide. */
+function card(run: string, shown: Shown, past = false): string {
   const { loaded: l, gate } = shown;
   const { idea } = l;
   const v = l.version!;
@@ -116,7 +137,9 @@ function card(run: string, shown: Shown): string {
   const beats = v.beats
     .map((b) => `<li><strong>${e(b.name)}</strong> ${e(b.see)}${b.hear ? `<br><span class="muted">${e(b.hear)}</span>` : ""}${b.picture ? `<img loading="lazy" src="${href(b.picture)}" alt="${e(b.name)}">` : ""}</li>`)
     .join("\n");
-  const act = waiting(shown)
+  const act = past
+    ? `<p class="muted">You greenlit this. ${idea.status === "ready" ? "It is ready for video" : idea.status === "archived" ? "The idea was archived later" : `The idea is now at: ${e(PHASE_NAMES[idea.phase].toLowerCase())}`}.</p>`
+    : waiting(shown)
     ? `<div class="act" data-gate="${e(gate!.id)}" data-packet="${e(gate!.packet!.id)}">
 <div class="why" hidden><textarea></textarea></div>
 <button type="button" class="primary" data-kind="greenlight">Greenlight</button>
@@ -129,7 +152,7 @@ function card(run: string, shown: Shown): string {
   return `<article class="idea" aria-labelledby="idea-${e(idea.id)}">
 ${lead}
 <div class="in">
-<p class="muted">${e(ORIGIN[idea.origin.kind])}${idea.round > 1 ? ` · round ${idea.round}` : ""}</p>
+<p class="muted">${e(ORIGIN[idea.origin.kind])}${!past && idea.round > 1 ? ` · round ${idea.round}` : ""}</p>
 <h3 id="idea-${e(idea.id)}">${e(idea.title)}</h3>
 <p class="logline">${e(v.logline)}</p>
 ${v.changed ? `<p class="note"><strong>What changed</strong>${e(v.changed)}</p>` : ""}
@@ -143,22 +166,32 @@ ${act}
 
 /** Everything from a file, a model or the board is escaped. */
 export function ideasHtml(view: IdeasView): string {
-  const { run } = view;
+  const { run, stage } = view;
   const of = (status: string) => view.ideas.filter((s) => s.loaded.idea.status === status);
-  const active = of("active");
+  const active = of("active").filter((s) => !stage || s.loaded.idea.phase === stage);
   const toReview = active.filter((s) => reviewable(s.loaded));
   const working = active.filter((s) => !reviewable(s.loaded));
   const list = (items: string[]) => `<ul class="list">${items.map((i) => `<li>${i}</li>`).join("\n")}</ul>`;
   const name = ({ loaded: { idea } }: Shown) => `<strong>${e(idea.title)}</strong>`;
 
+  // Counted over every idea, so each page says where something waits.
+  const stages = `<nav aria-label="Stages"><ul class="stages">${[null, ...PHASES]
+    .map((p) => {
+      const n = p ? view.ideas.filter((s) => waiting(s) && s.loaded.idea.phase === p).length : 0;
+      return `<li><a href="${e(ideasPath(run, p ? [p] : []))}"${p === stage ? ` aria-current="page"` : ""}>${e(p ? STAGE_TITLES[p] : "All ideas")}${n ? ` (${n} waiting)` : ""}</a></li>`;
+    })
+    .join("")}</ul></nav>`;
+
   const sections = PHASES.map((phase) => {
     const here = toReview.filter((s) => s.loaded.idea.phase === phase);
     if (here.length === 0) return "";
+    if (stage) return `<h2>Waiting for you</h2>\n<div class="ideas">${here.map((s) => card(run, s)).join("\n")}</div>`;
     return `<h2>${e(PHASE_NAMES[phase])} <span class="muted">phase ${PHASES.indexOf(phase) + 1} of ${PHASES.length}</span></h2>
 <div class="ideas">${here.map((s) => card(run, s)).join("\n")}</div>`;
   }).join("\n");
 
-  const archived = of("archived").map((s) => {
+  const greenlit = view.greenlit.filter((l) => l.version);
+  const archived = (stage ? [] : of("archived")).map((s) => {
     const last = s.loaded.idea.decisions.at(-1);
     const { idea } = s.loaded;
     const link = fileHref(run, idea.id, `${versionName(idea)}.json`);
@@ -167,11 +200,13 @@ export function ideasHtml(view: IdeasView): string {
 
   const body = `<main>
 <p class="muted"><a href="/">Waiting for you</a> · <a href="/runs/${encodeURIComponent(run)}/">${e(run)}</a></p>
-<h1>Ideas</h1>
+<h1>${e(stage ? STAGE_TITLES[stage] : "Ideas")}</h1>
+${stages}
 ${view.boardError ? `<p class="warn">Cannot reach the board, so nothing can be decided now: ${e(view.boardError)}</p>` : ""}
 ${view.problems.map((p) => `<p class="warn">${e(p)}</p>`).join("\n")}
-${sections || `<p>Nothing to review.</p>`}
-${of("ready").length ? `<h2>Ready for video</h2>${list(of("ready").map(name))}` : ""}
+${sections || `<p>Nothing to review${stage ? " at this stage" : ""}.</p>`}
+${greenlit.length ? `<h2>Greenlit</h2>\n<div class="ideas">${greenlit.map((loaded) => card(run, { loaded, gate: null }, true)).join("\n")}</div>` : ""}
+${!stage && of("ready").length ? `<h2>Ready for video</h2>${list(of("ready").map(name))}` : ""}
 ${
   working.length
     ? `<h2>Being worked on</h2>${list(
@@ -192,7 +227,7 @@ ${archived.length ? `<details><summary>Archive (${archived.length})</summary>${l
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Ideas: ${e(run)} · socialv</title>
+<title>${e(stage ? STAGE_TITLES[stage] : "Ideas")}: ${e(run)} · socialv</title>
 <style>${STYLE}${IDEAS_STYLE}</style>
 </head>
 <body data-run="${e(run)}">
@@ -209,7 +244,7 @@ export function ideasTile(view: IdeasView): string {
   if (ready.length === 0) return "";
   const first = ready.find((s) => s.loaded.version!.picture);
   const picture = first ? `<img src="${fileHref(view.run, first.loaded.idea.id, first.loaded.version!.picture!)}" alt="">` : "";
-  return `<div class="inbox"><a href="${e(ideasPath(view.run))}">${picture}<span><strong>Review ${ready.length} idea${ready.length === 1 ? "" : "s"}</strong><span class="muted">${e(view.run)}</span></span></a></div>`;
+  return `<div class="inbox"><a href="${e(ideasPath(view.run, ready.map((s) => s.loaded.idea.phase)))}">${picture}<span><strong>Review ${ready.length} idea${ready.length === 1 ? "" : "s"}</strong><span class="muted">${e(view.run)}</span></span></a></div>`;
 }
 
 /** The page's script. A decision changes only its own card, so notes being written in others are safe. */
