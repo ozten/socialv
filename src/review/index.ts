@@ -14,6 +14,7 @@ import { formatGateDecision, parseGateReply, reviseShots, type GateDecision } fr
 import { gatesChannel, STUDIO } from "../channels.ts";
 import type { Config } from "../config.ts";
 import { allowed, APPROVAL_JS, approvalHtml, findGate, homeHtml, inboxHtml, loadApproval, versionOf, waitingGates, type Approval } from "./approvals.ts";
+import { IDEAS_JS, ideasHtml, ideasTile, loadIdeasView, waiting as ideaWaiting } from "./ideas.ts";
 import { loadProject, PROJECT_JS, projectHtml } from "./project.ts";
 import { documentHtml, encodePath, escapeHtml, fileKind, formatBytes } from "./html.ts";
 
@@ -108,6 +109,9 @@ async function handle(config: Config, runsRoot: string, req: IncomingMessage, re
     if (segments?.length === 5 && segments[0] === "api" && segments[1] === "approvals" && segments[4] === "decision") {
       return postApproval(config, segments[2]!, segments[3]!, req, res);
     }
+    if (segments?.length === 5 && segments[0] === "api" && segments[1] === "ideas" && segments[4] === "decision") {
+      return postIdea(config, segments[2]!, segments[3]!, req, res);
+    }
   }
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
@@ -120,6 +124,14 @@ async function handle(config: Config, runsRoot: string, req: IncomingMessage, re
   }
   if (segments.length === 2 && segments[0] === "app" && segments[1] === "approval.js") {
     return send(res, req, 200, "text/javascript; charset=utf-8", APPROVAL_JS);
+  }
+  if (segments.length === 2 && segments[0] === "app" && segments[1] === "ideas.js") {
+    return send(res, req, 200, "text/javascript; charset=utf-8", IDEAS_JS);
+  }
+  if (segments.length === 2 && segments[0] === "ideas") {
+    const view = SAFE.test(segments[1]!) ? await loadIdeasView(config, segments[1]!) : null;
+    if (!view || (view.ideas.length === 0 && view.problems.length === 0)) return notFound(req, res);
+    return send(res, req, 200, "text/html; charset=utf-8", ideasHtml(view));
   }
   if (segments.length === 3 && segments[0] === "approve") return approvalPage(config, segments[1]!, segments[2]!, req, res);
   if (segments.length === 4 && segments[0] === "api" && segments[1] === "approvals") {
@@ -342,6 +354,28 @@ async function postApproval(config: Config, run: string, id: string, req: Incomi
   return sendJson(res, req, 200, { ok: true });
 }
 
+/** One idea's decision. `socialv ideas` acts on the reply. */
+async function postIdea(config: Config, run: string, gate: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const fail: Fail = (status, error) => sendJson(res, req, status, { error });
+  const body = await readDecision(req, fail);
+  if (!body) return;
+  const note = typeof body.note === "string" ? body.note.trim() : "";
+  let decision: GateDecision;
+  if (body.kind === "greenlight") decision = { kind: "approve", items: null };
+  else if (body.kind === "again" && note) decision = { kind: "revise", notes: note };
+  else if (body.kind === "archive") decision = { kind: "reject", reason: note.replace(/\s+/g, " ") || "no reason given" };
+  else return fail(400, "unknown decision, or no note given");
+
+  if (!SAFE.test(run)) return fail(404, "no such idea");
+  const view = await loadIdeasView(config, run);
+  if (view.boardError) return fail(502, `cannot reach the board: ${view.boardError}`);
+  const shown = view.ideas.find((s) => s.gate?.id === gate);
+  if (!shown || !ideaWaiting(shown)) return fail(409, "this is no longer waiting for a decision: reload the page");
+  if (body.packet !== shown.gate!.packet!.id) return fail(409, "this page is out of date: reload it");
+  await replyAsStudio(config, gate, decision);
+  return sendJson(res, req, 200, { ok: true });
+}
+
 /**
  * Records the owner's decision on the board, as a reply in the gate's thread
  * from the `studio` profile. The conductor acts on that reply; this server
@@ -491,7 +525,8 @@ async function listRuns(config: Config, runsRoot: string, req: IncomingMessage, 
   let inbox: string;
   try {
     const gates = (await Promise.all(runs.filter((r) => SAFE.test(r.name)).map((r) => waitingGates(config, r.name)))).flat();
-    inbox = inboxHtml(await Promise.all(gates.map((g) => loadApproval(config, g))));
+    const ideas = (await Promise.all(runs.filter((r) => SAFE.test(r.name)).map((r) => loadIdeasView(config, r.name)))).map(ideasTile).join("");
+    inbox = ideas && gates.length === 0 ? ideas : ideas + inboxHtml(await Promise.all(gates.map((g) => loadApproval(config, g))));
   } catch (error) {
     inbox = `<p class="warn">Cannot reach the board, so decisions that are waiting are not shown: ${escapeHtml(error instanceof Error ? error.message : String(error))}</p>`;
   }

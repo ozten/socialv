@@ -16,6 +16,9 @@ Commands:
   step <role>             Work the task in BOARD_TASK as <role> (run by \`openboard tasks run\`)
   worker --role <role>    Claim and work tasks for a tool or agent role, forever
   mentions --role <role>  Answer mentions for an advisory role, forever
+  ideas --run <id>        Put a run's ideas before the owner and apply the decisions, forever
+  critique --run <id> --idea <id>
+                          Have the panel of critics judge an idea's current version
   notify [--test]         Send alerts and waiting approvals to the owner on Telegram
   review [--port N]       Serve review pages and run files on 127.0.0.1
 
@@ -143,6 +146,44 @@ Answers mentions of one advisory role until stopped.
       const { runMentions } = await import("./step/index.ts");
       await runMentions(config, role, { signal });
       return signal.aborted ? signalExit(signal) : 0;
+    },
+  },
+  ideas: {
+    usage: `Usage: socialv ideas --run <id>
+
+Opens a review on the board for every idea in runs/<id>/ideas that has a new
+version, applies the owner's decisions, and prints a line for each. Stops on
+Ctrl-C. Uses no language model.
+`,
+    options: { ...help, run: { type: "string" } },
+    positionals: 0,
+    handlesSignals: true,
+    async run(config, values, _p, signal) {
+      const { runIdeas } = await import("./ideas/desk.ts");
+      await runIdeas(config, required(values, "run"), { signal });
+      return signalExit(signal);
+    },
+  },
+  critique: {
+    usage: `Usage: socialv critique --run <id> --idea <id>
+
+Has every critic on the panel judge the idea's current version against
+runs/<id>/brief.md, and writes <phase>-r<round>.panel.json beside it. Calls
+Gemini (GEMINI_API_KEY, paid per token) and Claude (the subscription).
+`,
+    options: { ...help, run: { type: "string" }, idea: { type: "string" } },
+    positionals: 0,
+    handlesSignals: false,
+    async run(config, values) {
+      const { critique, verdict } = await import("./ideas/panel.ts");
+      const idea = required(values, "idea");
+      const panel = await critique(config, required(values, "run"), idea);
+      const v = verdict(panel);
+      for (const r of panel.results.filter((r) => r.error)) process.stderr.write(`${idea}: ${r.seat.id} did not answer: ${r.error}\n`);
+      process.stdout.write(
+        `${idea}: ${v.keepWatching} of ${v.answered} would keep watching${v.better ? `, ${v.better.yes} of ${v.better.of} prefer it to the last version` : ""}\n`,
+      );
+      return v.answered > 0 ? 0 : 1;
     },
   },
   notify: {

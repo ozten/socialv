@@ -83,6 +83,19 @@ No spend approval is open. Spent on this run: **$40.57 of the $45 limit**
 (`run_usd` in the project's `socialv.json`), so $4.43 is left. Raising it is the
 owner's decision.
 
+## Ideas before video (new, 2026-12-17)
+
+Design: `docs/plans/2026-12-17-ideation-pipeline-design.md`. Built: idea cards,
+the `/ideas/<run>` page, the archive, and the panel of critics. The writers are
+still run by hand. The first use is the patio furniture video, run `patio-01`.
+
+```sh
+# Puts ideas before the owner and prints each decision. Watch its output.
+SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv ideas --run patio-01
+# The critics judge one idea's current version (Gemini is paid; not in run_usd yet).
+SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv critique --run patio-01 --idea <id>
+```
+
 ## Running things
 
 Project settings, media and plans are under `projects/saturday-wash/`, which
