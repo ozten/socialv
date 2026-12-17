@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { gatesChannel } from "../../src/channels.ts";
 import { runDir } from "../../src/config.ts";
 import { decisionLine, ideaPass } from "../../src/ideas/desk.ts";
-import { critique, question, readCritique, SEATS, verdict, type Caller } from "../../src/ideas/panel.ts";
+import { critique, geminiKey, question, readCritique, SEATS, verdict, type Caller } from "../../src/ideas/panel.ts";
 import { loadIdea } from "../../src/ideas/store.ts";
 import { notificationFor } from "../../src/notify/telegram.ts";
 import { runReview } from "../../src/review/index.ts";
@@ -203,6 +203,14 @@ describe("the panel", () => {
     const asB = question(seats[0]!, "b", "pitch", now!, { ...now!, logline: "OLD" }, false);
     expect(asA.indexOf("NEW")).toBeLessThan(asA.indexOf("OLD"));
     expect(asB.indexOf("OLD")).toBeLessThan(asB.indexOf("NEW"));
+  });
+
+  it("uses the project's Gemini key before the shell's", async () => {
+    const file = path.join(configOf(tb).projectDir, "secrets.env");
+    await writeFile(file, "GEMINI_API_KEY=project\n");
+    const env = { GEMINI_API_KEY: "shell" };
+    expect(geminiKey(configOf(tb).projectDir, env, [file])).toBe("project");
+    expect(geminiKey(configOf(tb).projectDir, env, [])).toBe("shell");
   });
 
   it("refuses an answer that is not a full critique", () => {

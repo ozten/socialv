@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runDir, type Config } from "../config.ts";
-import { providerKey, withoutProviderKeys } from "../gateway/keys.ts";
+import { MissingKeyError, providerKey, withoutProviderKeys } from "../gateway/keys.ts";
 import { Critique, type IdeaVersion, type Panel, type PanelResult, type Seat } from "../schemas/idea.ts";
 import { readIfExists, sha256, writeAtomic } from "../step/files.ts";
 import { ideaDir, lastSeen, loadIdea, versionName } from "./store.ts";
@@ -181,8 +181,18 @@ interface GeminiResponse {
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
 }
 
+/** The project's own key first: a shell often carries a Gemini key that belongs to something else. */
+export function geminiKey(projectDir: string, env: NodeJS.ProcessEnv = process.env, files?: string[]): string {
+  try {
+    return providerKey("GEMINI_API_KEY", projectDir, {}, files);
+  } catch (error) {
+    if (error instanceof MissingKeyError) return providerKey("GEMINI_API_KEY", projectDir, env, files);
+    throw error;
+  }
+}
+
 async function askGemini(config: Config, seat: Seat, { prompt, images }: Asked): Promise<Answer> {
-  const key = providerKey("GEMINI_API_KEY", config.projectDir);
+  const key = geminiKey(config.projectDir);
   const parts: unknown[] = [];
   for (const image of images) {
     parts.push({ inlineData: { mimeType: "image/jpeg", data: (await smallJpeg(image)).toString("base64") } });
