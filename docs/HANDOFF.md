@@ -59,8 +59,10 @@ hear audio or judge lip sync.
 
 ## Waiting on the owner
 
-- **What the next video is.** On 2026-12-16 the owner closed the model tests and
-  asked to move on to new content. No more sound mixes or scene 3 tests.
+- **Tire ad, run `tire-ad-01`: spend approval for plan `tire-1`** (five Seedance
+  takes). Script by Gemini 4 Neon (`gemini-4-neon`), storyboard, first frames and a
+  timed draft are in the run folder. After approval: render, review, edit.
+  Time-lapse photos, shutter clicks and the end card are made in the edit.
 - **Open reviews**, all just "have you looked at these"; none spends money:
 
 | Review | State |
