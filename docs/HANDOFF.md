@@ -34,14 +34,19 @@ Everything is in `projects/saturday-wash/runs/patio-01/` (git ignores it):
 `brief.md`, `spread/` (all eight pitches and the rankings; five were cut before
 the owner saw them, and are not in the archive), `ideas/`, `tools/`.
 
-**The story loop has finished for both greenlit ideas.** The winners are
-`ideas/<id>/drafts-story-r1/best.json`; `log.json` beside each says how it won.
-Start at step 1 below. To run the loop again, or for a later phase:
+**The story loop:**
+
+- `sold-to-me` finished. The winner is `ideas/sold-to-me/drafts-story-r1/best.json`,
+  and `log.json` beside it says how it won. Start at step 1 below.
+- `last-chair` **failed after its two first drafts**: Gemini ran out of answer
+  space (`MAX_TOKENS`) while rewriting. The limit in `src/ideas/panel.ts` has been
+  raised since, so run it again. It starts over. Check that `best.json` appears:
+  a failed loop can still end a shell command with exit code 0.
 
 ```sh
 P=projects/saturday-wash/runs/patio-01
 SOCIALV_PROJECT_DIR=projects/saturday-wash \
-  npx tsx $P/tools/develop.mts sold-to-me story $P/tools/job_story.txt
+  npx tsx $P/tools/develop.mts last-chair story $P/tools/job_story.txt
 ```
 
 It has Claude and Gemini each write a draft, keeps the one the panel prefers,
