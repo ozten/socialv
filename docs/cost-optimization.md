@@ -188,13 +188,15 @@ the same first frames, and last frames for the tape and the peel.
 | | MiniMax H3 Max | LTX-2.5 on the Mac |
 |---|---|---|
 | Cost and time | $2.08, about 3 min for all five | no fees, about 50 min: 395 to 954 s a clip |
-| Owner | "is great" | not judged yet |
+| Owner | "is great" | audio and lip sync slightly off; good for b-roll, less good for people talking |
 | Frames | no fault that needs a new take; the reveal points near the middle of the wheel | peel close to MiniMax's; tape hand jumps and fingers turn red for a moment; scrubbed rubber comes out brown |
 | Sound of the hand clips | faint, raised 8 to 12 dB | fainter, raised 14 to 23 dB |
 
 H3 Max takes exact first and last frames on both its endpoints, and the voice
 recording on `reference-to-video`. The 938 s LTX clip includes a pause of some
 minutes. LTX on `hebot` was not tried for this: ChatStream was using its memory.
+
+**Rule from this, 2026-12-17:** people talking go to H3 Max; LTX is for b-roll.
 
 ## Ideas not tried yet
 

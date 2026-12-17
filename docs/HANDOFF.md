@@ -63,7 +63,8 @@ hear audio or judge lip sync.
   MiniMax H3 Max and with LTX-2.5 locally, and Seedance only for clips with real
   quality problems. The five MiniMax clips (plan `tire-h3max`, $2.08) are approved
   and edited: `renders/cuts/tire-minimax.mp4`. The owner: "is great". The LTX version,
-  `renders/cuts/tire-ltx.mp4`, is waiting for the owner's verdict. Its clips come
+  `renders/cuts/tire-ltx.mp4`, is done too. The owner, 2026-12-17: audio and lip sync
+  slightly off; good for b-roll, less good for people talking. Its clips come
   from `renders/local/ltx/mac.sh`; `renders/cuts/cut.sh` edits either set to the
   same timing. Plan `tire-1` (Seedance, $12.30) is superseded: do not run it.
 - **Approvals do not reach an agent by themselves.** Watch the conductor's output
