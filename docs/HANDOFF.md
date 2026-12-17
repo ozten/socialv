@@ -29,9 +29,14 @@ Full notes: `docs/cost-optimization.md`, "Other video models to test".
 | MiniMax H3 | $0.42, 16 s | Audio glitch on "cleaner", repaired |
 | LTX-2.5, on the Mac Studio | no fees, 12 min 46 s | Face and bottle hold up in stills |
 
-Who judged what matters. The owner has given a verdict on scene 6 for Wan, H3
-and H3 Max, and on the repair. Everything else is the agent's reading of still
-frames: the agent cannot hear audio or judge lip sync.
+**Owner's verdict, 2026-12-16 evening:** asked about LTX lip sync in scene 6 and
+MiniMax in scenes 3, 7 and 20, "they are all acceptable". Seedance's sound was
+much better: the background sounded like a lake, and the sound effects of the
+hands were much better too. The MiniMax prompts asked for the same sounds as
+the Seedance ones, so the difference is the model.
+
+The details below are the agent's reading of still frames: the agent cannot
+hear audio or judge lip sync.
 
 - **Scenes 3 and 20:** in stills, H3 Max followed the prompts. H3 added a wrong
   bottle in scene 3, and a ring in scene 20, where it also panned away from the
@@ -47,10 +52,11 @@ frames: the agent cannot hear audio or judge lip sync.
 
 ## Waiting on the owner
 
-- **LTX lip sync in scene 6, compared with H3 Max.** Asked, not answered. If it
-  holds up, scene 3 is the suggested next local test. It needs a finished
-  starting picture of her on the phone.
-- **Scenes 3, 7 and 20 on MiniMax.** Not yet judged by the owner.
+- **What to do about sound.** Suggested: lay the lake sound from a Seedance take
+  without speech (`full-1-s04`, `full-2-s04`) under the cheaper takes, which
+  costs nothing, and keep Seedance for hands and product. Not tried.
+- **Next local test.** LTX passed scene 6; scene 3 is suggested. It needs a
+  finished starting picture of her on the phone.
 - **Open reviews**, all just "have you looked at these"; none spends money:
 
 | Review | State |

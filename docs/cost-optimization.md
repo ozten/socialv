@@ -134,11 +134,17 @@ background sound: the owner found that version clean, and still heard the fault
 in one that stretched the word to shorten the pause.
 
 **Scenes 3 and 20 on the two MiniMax models, 2026-12-16 ($1.42).** One take
-each, 5 s, about 11 s to make. From frames, not yet judged by the owner: H3 Max
+each, 5 s, about 11 s to make. The owner found both
+acceptable. From frames: H3 Max
 followed the prompts in both. H3 put a wrongly labelled bottle in her hand at the
 end of scene 3, which asks for none, and in scene 20 gave her a ring and panned
 away from the bottle. Both refused scenes 7-12 at first: they take images with a
 width of 0.4 to 2.5 times the height, and the hands picture was narrower.
+
+**Sound, 2026-12-16.** The owner found the MiniMax and LTX takes acceptable, but
+Seedance's sound much better: its background sounded like a lake, and its sound
+effects for the hands were much better. The prompts asked MiniMax for the same
+sounds. Count the work of adding sound when comparing prices.
 
 LTX-2.5, FLUX 3 and Kling v3 show no reference-audio input.
 
