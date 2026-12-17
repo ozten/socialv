@@ -148,7 +148,9 @@ HF_HUB_OFFLINE=1 AGX_RELAX_CDM_CTXSTORE_TIMEOUT=1 \
 - Comments on the board that are not a decision get "I did not understand that".
 - The app's approval counts as the owner's because the server listens only on
   this computer. Any program here could press the button.
-- Local renders are made by hand: not in a plan, the approval page or the log.
+- Local renders are made by hand: not in a plan or the log. A small
+  `renders/local/<name>.json` (`LocalTake` in `src/schemas/render.ts`) puts one
+  on the approval pages of its scene, under "Made on this computer".
 - The app does not open on a phone; Telegram only says to come and look.
 - `docs/openboard-friction.md` has not been updated since November.
 

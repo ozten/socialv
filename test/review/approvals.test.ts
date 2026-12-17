@@ -155,6 +155,28 @@ describe("a spend approval", () => {
   });
 });
 
+describe("videos made on this computer", () => {
+  it("are shown for their own scene, and are not part of the decision", async () => {
+    const dir = path.join(runDir(configOf(tb), run), "renders", "local");
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "six.mp4"), "MP4");
+    const local = { v: 1, shot: "shot_06", model: "LTX-2.5", label: `from a photo ${HOSTILE}`, video: "renders/local/six.mp4", minutes: 12.8 };
+    await writeRunFile(tb, run, "renders/local/six.json", local);
+    await writeRunFile(tb, run, "renders/local/other.json", { ...local, shot: "shot_07", model: "Other scene" });
+    await writeRunFile(tb, run, "renders/local/missing.json", { ...local, model: "No file", video: "renders/local/none.mp4" });
+    await writeRunFile(tb, run, "renders/local/outside.json", { ...local, model: "Outside", video: "renders/local/../../x.mp4" });
+    await writePlan([envelope("l")]);
+    const { gate } = await openGate("t1-review", 1, ["1. the take"]);
+    const html = await pageOf(gate);
+    expect(html).toContain("Look at 1 new video of scene 6");
+    expect(html).toContain("Made on this computer");
+    expect(html).toContain("LTX-2.5");
+    expect(html).toContain("Took 13 min");
+    expect(html).toContain(`/runs/${run}/renders/local/six.mp4`);
+    for (const absent of ["Other scene", "No file", "Outside", HOSTILE]) expect(html).not.toContain(absent);
+  });
+});
+
 describe("other gates", () => {
   it("can be sent back with notes, and the analysis page never acts on them", async () => {
     const { gate, packet } = await openGate("final-cut", 9, ["1. the cut"]);

@@ -128,3 +128,21 @@ export const Take = z
   })
   .strict();
 export type Take = z.infer<typeof Take>;
+
+/**
+ * `renders/local/<name>.json`: a video somebody made on this computer, outside
+ * any plan. It is shown next to the paid takes of its scene and never decided on.
+ */
+export const LocalTake = z
+  .object({
+    v: z.literal(1),
+    shot: z.string().regex(/^shot_\d{2,}$/),
+    model: z.string().min(1).max(100),
+    /** What to know when comparing it: size, length, what it started from. */
+    label: z.string().min(1).max(300),
+    /** The video, relative to the run folder. */
+    video: z.string().regex(/^renders\/local\/[A-Za-z0-9_-][A-Za-z0-9._-]*\.mp4$/),
+    minutes: z.number().positive(),
+  })
+  .strict();
+export type LocalTake = z.infer<typeof LocalTake>;

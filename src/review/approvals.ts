@@ -17,7 +17,7 @@ import { packetActions } from "../gateway/approval.ts";
 import { readBudget } from "../gateway/budget.ts";
 import { costLogPath } from "../gateway/cost-log.ts";
 import { modelName } from "../gateway/video-models.ts";
-import { Envelope, Envelopes, Take } from "../schemas/render.ts";
+import { Envelope, Envelopes, LocalTake, Take } from "../schemas/render.ts";
 import { approvalPath, encodePath, escapeHtml, fileKind, STYLE } from "./html.ts";
 
 export type ApprovalState =
@@ -89,6 +89,8 @@ export interface Approval {
   expires: string | null;
   inputs: Media[];
   existing: ExistingTake[];
+  /** Videos of these scenes made on this computer. Shown to compare; not part of the decision. */
+  local: (LocalTake & { href: string })[];
   spent: { usd: number; limit: number } | null;
 }
 
@@ -193,6 +195,22 @@ async function takesOf(config: Config, run: string, shot: string): Promise<Exist
   return out.sort((a, b) => b.mtime - a.mtime);
 }
 
+async function localTakes(config: Config, run: string, shots: string[]): Promise<Approval["local"]> {
+  const dir = path.join(runDir(config, run), "renders", "local");
+  const out: Approval["local"] = [];
+  for (const name of (await readdir(dir).catch(() => [] as string[])).sort()) {
+    if (!name.endsWith(".json")) continue;
+    try {
+      const take = LocalTake.parse(await json(path.join(dir, name)));
+      await stat(path.join(runDir(config, run), take.video));
+      if (shots.includes(take.shot)) out.push({ ...take, href: `/runs/${encodeURIComponent(run)}/${encodePath(take.video)}` });
+    } catch {
+      // Not a finished local video.
+    }
+  }
+  return out;
+}
+
 interface CostRow {
   at: number;
   action: string;
@@ -272,6 +290,7 @@ export async function loadApproval(config: Config, gate: Gate): Promise<Approval
     expires: null,
     inputs: [],
     existing: [],
+    local: [],
     spent: null,
   };
   const match = /^([a-z0-9][a-z0-9-]*)-(spend|review)$/.exec(gate.stage);
@@ -345,6 +364,7 @@ export async function loadApproval(config: Config, gate: Gate): Promise<Approval
   // The newest earlier take of each scene: what a new one has to beat.
   const made = new Set(out.items.map((i) => i.result?.href));
   out.existing = shots.flatMap((shot) => (takes.get(shot) ?? []).filter((t) => !made.has(t.href)).slice(0, 1));
+  out.local = await localTakes(config, gate.run, shots);
   out.inputs = [...inputs.values()];
   out.minutes = timeFor(rows, list.envelopes.map((e) => e.endpoint));
 
@@ -364,7 +384,7 @@ export async function loadApproval(config: Config, gate: Gate): Promise<Approval
 
 /** Changes when the page would look different: a page that is open reloads on it. */
 export function versionOf(a: Approval): string {
-  const parts = [a.gate.state, a.gate.packet?.id, a.problem, ...a.items.map((i) => i.progress)];
+  const parts = [a.gate.state, a.gate.packet?.id, a.problem, ...a.items.map((i) => i.progress), ...a.local.map((t) => t.href)];
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
 }
 
@@ -559,6 +579,15 @@ ${
     ? `<h2>What you have now</h2>\n<div class="cards">${a.existing
         .map(
           (t) => `<section class="card"><h3>${escapeHtml(`${sceneName(t.shot).replace("s", "S")}: ${t.model}`)}</h3>${video(t.href, t.label)}<p class="price">${usd(t.costUsd)}</p></section>`,
+        )
+        .join("\n")}</div>`
+    : ""
+}
+${
+  a.local.length
+    ? `<h2>Made on this computer</h2>\n<p class="muted">To compare with. Your decision does not cover these.</p>\n<div class="cards">${a.local
+        .map(
+          (t) => `<section class="card"><h3>${escapeHtml(oneScene ? t.model : `${sceneName(t.shot).replace("s", "S")}: ${t.model}`)}</h3>${video(t.href, t.label)}<p class="price">No fees</p><p class="muted">${escapeHtml(`Took ${Math.max(1, Math.round(t.minutes))} min`)}</p><p>${escapeHtml(t.label)}</p></section>`,
         )
         .join("\n")}</div>`
     : ""
