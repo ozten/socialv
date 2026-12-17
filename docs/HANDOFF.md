@@ -56,7 +56,6 @@ frames: the agent cannot hear audio or judge lip sync.
 | Review | State |
 |---|---|
 | `h3-vs-max-2-review` (scene 7) | waiting for a decision |
-| `s06-models-review` (scene 6) | waiting; the owner wrote comments on the board, which is not one of the decision forms |
 | `full-1-review` (November) | waiting; superseded by `full-2` |
 | `h3-vs-max-review` (scenes 3, 20) | can never open: two of its six renders failed and were redone in `h3-vs-max-2` |
 
@@ -82,8 +81,8 @@ SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv conductor \
   --run lake-ad-01 --pipeline render --plan s06-models
 ```
 
-- **Both were still running when this was written**, started by the previous
-  session. Do not start a second `up`: the port and the workers would clash.
+- **`up` was still running when this was written**, started by the previous
+  session. The `s06-models` review is finished, so it needs no conductor. Do not start a second `up`: the port and the workers would clash.
   Closing that session may stop them.
 - `up` exits when its plan's last review is decided, and Telegram and the app
   stop with it. Nothing keeps the app running between jobs yet.
@@ -139,6 +138,9 @@ HF_HUB_OFFLINE=1 AGX_RELAX_CDM_CTXSTORE_TIMEOUT=1 \
 - It peaked at 42 GB of memory. Give `--model` the local path: the repository
   name would download the 30 GB that was left out.
 - This program is for Macs only. A Jetson needs a different one.
+
+The inputs, prompt and settings are also on `hebot` (Linux, ARM) at
+`~/Videos/LTX-lake-ad-01-test.zip`, with a README. No model is in it.
 
 ## Known gaps
 
