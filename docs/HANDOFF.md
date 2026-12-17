@@ -28,6 +28,7 @@ Full notes: `docs/cost-optimization.md`, "Other video models to test".
 | MiniMax H3 Max | $0.58, 16 s | **Owner's current pick**; liked the audio |
 | MiniMax H3 | $0.42, 16 s | Audio glitch on "cleaner", repaired |
 | LTX-2.5, on the Mac Studio | no fees, 12 min 46 s | Face and bottle hold up in stills |
+| LTX-2.5, on the Jetson Orin (`hebot`) | no fees, 6 min 13 s | Owner: lip sync looks good |
 
 **Owner's verdict, 2026-12-16 evening:** asked about LTX lip sync in scene 6 and
 MiniMax in scenes 3, 7 and 20, "they are all acceptable". Seedance's sound was

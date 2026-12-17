@@ -172,6 +172,16 @@ and a recording at least as long as the clip (pad it with silence). It starts
 from a finished picture rather than reference sheets, so it needs that picture
 first.
 
+**LTX-2.5 on the Jetson AGX Orin, 2026-12-16.** ComfyUI on `hebot`, same photo
+and recording as the Mac: 7 s at 704x1280 in 6 min 13 s, against 12 min 46 s on
+the Mac; 2 s at 448x832 in 2 min 25 s, against 1 min 44 s. Times include loading
+the models. One run per size, with different software and model formats, so the
+comparison is approximate. It peaked near 39 GB and 72 C. The owner: the lip
+sync looks good. In stills the face and the large label hold up; small label text turns to
+gibberish, a red and blue strip appears on the bottle's side, and the last frame
+has a red mark by her hair. To repeat it, run
+`~/Videos/ltx-orin/run_tests.sh full` on `hebot`.
+
 ## Ideas not tried yet
 
 - **Flash tier for hands-only takes.** About 36% cheaper per second. Worth
