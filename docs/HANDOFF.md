@@ -17,10 +17,9 @@ Written 2026-12-17, 13:35 PST, before the owner restarted. Code and docs are on
    clip if ChatStream opens. ChatStream was recording or streaming when this was
    written, which is why nothing has been rendered. Ask the owner if they are
    recording some other way. Expect 1 to 3 hours.
-2. Take **The Shed Is Right There** through its visual phase. Its writing loop was
-   left running at the restart. If
-   `patio-01/ideas/the-long-carry/drafts-visual-r1/best.json` exists, go to "After
-   the loop" below; if not, run the loop again (it starts over, 5 to 10 minutes).
+2. Take **The Shed Is Right There** through its visual phase. Its writing loop has
+   finished: `patio-01/ideas/the-long-carry/drafts-visual-r1/best.json` is the
+   winner. Go to "After the loop" below. No pictures are made yet.
 3. Start the app and `ideas` (see "Running things"), and watch `ideas`.
 
 Nothing is waiting for the owner now.
