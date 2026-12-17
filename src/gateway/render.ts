@@ -27,7 +27,8 @@ const Result = z.object({ video: z.object({ url: z.string().min(1) }), seed: z.n
 export function basisOf(input: Record<string, unknown>, files: { field: FileField }[]): PriceBasis {
   const duration = Number(input.duration);
   return {
-    reference_images: files.filter((f) => LIST_FIELDS[f.field] === "Image").length,
+    // H3 Max counts the first and last frame as references too.
+    reference_images: files.filter((f) => LIST_FIELDS[f.field] === "Image" || f.field === "image_url" || f.field === "end_image_url").length,
     reference_audios: files.filter((f) => LIST_FIELDS[f.field] === "Audio").length,
     video_sec: Number.isFinite(duration) ? duration : undefined,
     resolution: typeof input.resolution === "string" ? input.resolution : undefined,

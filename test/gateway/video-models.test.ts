@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { estimate, H3_MAX_REFERENCE, H3_REFERENCE, SEEDANCE_FLASH_REFERENCE, WAN_REFERENCE } from "../../src/gateway/prices.ts";
+import { estimate, H3_MAX_IMAGE, H3_MAX_REFERENCE, H3_REFERENCE, SEEDANCE_FLASH_REFERENCE, WAN_REFERENCE } from "../../src/gateway/prices.ts";
 import { basisOf } from "../../src/gateway/render.ts";
 import { reasonOf, requestFor } from "../../src/gateway/renderers.ts";
 import { checkedInput, checkImageShape } from "../../src/gateway/video-models.ts";
@@ -21,6 +21,16 @@ test("seven seconds with four images and a voice, on each model", () => {
   expect(priced(H3_MAX_REFERENCE, refs(4)).max_cost_usd).toBeCloseTo(0.616 + 0.12288);
   // H3 charges for the sixth image
   expect(priced(H3_REFERENCE, refs(6)).estimated_usd).toBeCloseTo(0.5);
+});
+
+test("H3 Max starts and ends on given pictures", () => {
+  const ends: { field: FileField }[] = [{ field: "image_url" }, { field: "end_image_url" }];
+  expect(checkedInput(H3_MAX_IMAGE, { duration: 4 }, ends, "t")).toMatchObject({ duration: 4, resolution: "768P" });
+  expect(priced(H3_MAX_IMAGE, ends).estimated_usd).toBeCloseTo(0.56);
+  expect(() => checkedInput(H3_MAX_IMAGE, { duration: 4 }, refs(1), "t")).toThrow(/not reference_image_urls/);
+  // with references, the two frames count toward the included tokens: 6 files
+  expect(priced(H3_MAX_REFERENCE, [...ends, ...refs(3)]).estimated_usd).toBeCloseTo(0.56 + 0.04096);
+  expect(() => checkedInput(H3_REFERENCE, { duration: 7 }, ends, "t")).toThrow(/not image_url/);
 });
 
 test("resolution and duration take the form each endpoint wants", () => {

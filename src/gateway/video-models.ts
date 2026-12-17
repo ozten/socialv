@@ -5,6 +5,7 @@
 
 import { LIST_FIELDS, type FileField } from "../schemas/render.ts";
 import {
+  H3_MAX_IMAGE,
   H3_MAX_REFERENCE,
   H3_REFERENCE,
   SEEDANCE_FLASH_REFERENCE,
@@ -82,7 +83,9 @@ const MODELS: Record<string, VideoModel> = {
     maxImages: 10,
   },
   [H3_REFERENCE]: H3,
-  [H3_MAX_REFERENCE]: { ...H3, name: "MiniMax H3 Max" },
+  // The page gives 0.92 to 15 seconds, and says the result can run 0.7 s over.
+  [H3_MAX_REFERENCE]: { ...H3, name: "MiniMax H3 Max", seconds: [1, 15], files: [...REFERENCES, "image_url", "end_image_url"] },
+  [H3_MAX_IMAGE]: { ...H3, name: "MiniMax H3 Max (from a first frame)", seconds: [1, 15], files: ["image_url", "end_image_url"], maxImages: 0 },
 };
 
 /** The model's name for people, or the endpoint when we do not know it. */

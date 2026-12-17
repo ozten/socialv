@@ -88,6 +88,7 @@ export const SEEDANCE_FLASH_REFERENCE = "bytedance/seedance-2.5/flash/reference-
 export const WAN_REFERENCE = "alibaba/wan-3.0/reference-to-video";
 export const H3_REFERENCE = "minimax/h3/reference-to-video";
 export const H3_MAX_REFERENCE = "minimax/h3-max/reference-to-video";
+export const H3_MAX_IMAGE = "minimax/h3-max/image-to-video";
 
 // https://fal.ai/models/bytedance/seedance-2.5/reference-to-video/llms.txt and
 // .../image-to-video/llms.txt, read 2026-11-21: "For 480p ... roughly $0.2205
@@ -107,7 +108,7 @@ const PRICES: Record<string, Price> = {
   [SPEECH_TO_TEXT]: perAudioMinute(0.03),
   [SEEDANCE_REFERENCE]: SEEDANCE,
   [SEEDANCE_IMAGE]: SEEDANCE,
-  // The four below: https://fal.ai/models/<endpoint>/llms.txt, read 2026-12-16.
+  // The five below: https://fal.ai/models/<endpoint>/llms.txt, read 2026-12-16.
   // "for 720p ... roughly $0.3024 per second of generated video"; audio is included.
   [SEEDANCE_FLASH_REFERENCE]: perVideoSecond({ "720p": 0.3024 }),
   // "For every second of video you generate ... $0.10 720p".
@@ -122,6 +123,8 @@ const PRICES: Record<string, Price> = {
     estimated_usd: h3MaxTokens(images + audios, 1024),
     max_cost_usd: h3MaxTokens(images + audios, 2048),
   })),
+  // "$0.08 per second at 768p"; this page charges nothing for the images.
+  [H3_MAX_IMAGE]: perVideoSecond({ "768P": 0.08 }),
 };
 
 export class UnpricedError extends Error {}
