@@ -203,7 +203,7 @@ async function askGemini(config: Config, seat: Seat, { prompt, images }: Asked):
     headers: { "x-goog-api-key": key, "content-type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts }],
-      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 16_000, ...(seat.temperature === null ? {} : { temperature: seat.temperature }) },
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 40_000, ...(seat.temperature === null ? {} : { temperature: seat.temperature }) },
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
