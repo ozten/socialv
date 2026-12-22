@@ -15,7 +15,7 @@ Usage:
   vibe rm <client> <name>
 
   <client>          the client's folder, such as saturday-wash
-  --name <name>     the name the client sees; one file only
+  --name <name>     the name the client sees; one file only. The extension can be left out
   --replace         overwrite a video that has the same name
 
 Settings: VIBE_BUCKET (vibedirector-media), VIBE_REGION (us-west-2) and
@@ -59,6 +59,12 @@ function videoName(name: string): string {
   return name;
 }
 
+/** The name the client sees. One given without an extension takes the file's. */
+function shownName(given: string | undefined, file: string): string {
+  if (given === undefined) return path.basename(file);
+  return path.extname(given) === "" ? given + path.extname(file) : given;
+}
+
 export async function main(
   argv: string[],
   { aws = runAws, env = process.env, out = (s: string) => void process.stdout.write(s), err = (s: string) => void process.stderr.write(s) } = {},
@@ -86,7 +92,7 @@ export async function main(
       const files = rest.slice(1);
       if (files.length === 0) throw new UsageError("name at least one file");
       if (values.name !== undefined && files.length > 1) throw new UsageError("--name works with one file");
-      const items = files.map((file) => ({ file, name: videoName(values.name ?? path.basename(file)) }));
+      const items = files.map((file) => ({ file, name: videoName(shownName(values.name, file)) }));
       if (new Set(items.map((i) => i.name)).size < items.length) throw new UsageError("two of the files have the same name");
       // Check everything before the first upload, so a mistake uploads nothing.
       for (const { file, name } of items) {

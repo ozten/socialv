@@ -38,6 +38,12 @@ it("uploads under the client's folder, by the name given", async () => {
   expect(r.output).toContain("https://vibedirector.app/videos");
 });
 
+it("adds the file's extension to a name that has none", async () => {
+  const r = await vibe(["push", "saturday-wash", file, "--name", "Vulture Timer"]);
+  expect(r.changes[0]![3]).toBe("s3://vibedirector-media/saturday-wash/Vulture Timer.mp4");
+  expect(await vibe(["push", "saturday-wash", file, "--name", "Vulture Timer"], ["saturday-wash/Vulture Timer.mp4"])).toMatchObject({ code: 2, changes: [] });
+});
+
 it("does not overwrite a video unless told to", async () => {
   const keys = ["saturday-wash/cut.mp4"];
   expect(await vibe(["push", "saturday-wash", file], keys)).toMatchObject({ code: 2, changes: [] });
