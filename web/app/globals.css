@@ -3,8 +3,8 @@
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
 h1, h2, p { margin: 0; }
 .home { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 1.25rem; padding: 1.5rem; text-align: center; }
-.home h1 { font-size: clamp(2.25rem, 8vw, 4rem); line-height: 1.1; }
-.home p { max-width: 32rem; font-size: 1.15rem; }
+.home > h1 { font-size: clamp(2.25rem, 8vw, 4rem); line-height: 1.1; }
+.home > p { max-width: 32rem; font-size: 1.15rem; }
 .button { display: inline-block; padding: .7rem 1.2rem; border-radius: .5rem; background: var(--accent); color: #fff; font-weight: 600; text-align: center; text-decoration: none; }
 .videos { max-width: 70rem; margin: 0 auto; padding: 1.5rem; }
 .videos header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
