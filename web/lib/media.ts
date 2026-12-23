@@ -2,11 +2,15 @@ import { GetObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/clien
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 import { attachment, parseKey, type Access } from "./access.ts";
+import { decisionStore } from "./decision-store.ts";
+import { bareEtag } from "./decisions.ts";
 
 export interface Video {
   key: string;
   client: string;
   name: string;
+  /** Names this exact cut: a new one under the same name has another. */
+  etag: string;
   bytes: number;
   uploaded: Date;
 }
@@ -25,6 +29,8 @@ function bucket(): string {
   return name;
 }
 
+export const decisions = () => decisionStore(s3, bucket());
+
 /** The videos someone may see, newest first. */
 export async function listVideos(access: Access): Promise<Video[]> {
   const prefixes = access === "*" ? [""] : access.map((client) => `${client}/`);
@@ -39,7 +45,7 @@ async function listPrefix(prefix: string): Promise<Video[]> {
     const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: token }));
     for (const o of page.Contents ?? []) {
       const parsed = o.Key ? parseKey(o.Key) : null;
-      if (parsed) videos.push({ key: o.Key!, ...parsed, bytes: o.Size ?? 0, uploaded: o.LastModified ?? new Date(0) });
+      if (parsed) videos.push({ key: o.Key!, ...parsed, etag: bareEtag(o.ETag), bytes: o.Size ?? 0, uploaded: o.LastModified ?? new Date(0) });
     }
     token = page.NextContinuationToken;
   } while (token);

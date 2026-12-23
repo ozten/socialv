@@ -59,6 +59,15 @@ function videoName(name: string): string {
   return name;
 }
 
+/**
+ * The run and the cut a file in a run folder is, for the video's metadata, so
+ * that a fix knows what to work on. Encoded, as S3 metadata holds only ASCII.
+ */
+function source(file: string): { run: string; cut: string } | null {
+  const [, run, cut] = /\/runs\/([^/]+)\/(.+)$/.exec(path.resolve(file)) ?? [];
+  return run && cut ? { run: encodeURIComponent(run), cut: encodeURIComponent(cut) } : null;
+}
+
 /** The name the client sees. One given without an extension takes the file's. */
 function shownName(given: string | undefined, file: string): string {
   if (given === undefined) return path.basename(file);
@@ -103,10 +112,12 @@ export async function main(
       }
       for (const { file, name } of items) {
         const type = TYPES[path.extname(name).toLowerCase()]!;
+        const from = source(file);
         // An absolute path, so a file name that starts with a hyphen is not read as an option.
-        const r = await aws(["s3", "cp", path.resolve(file), `s3://${bucket}/${who}/${name}`, "--content-type", type, ...region], true);
+        const r = await aws(["s3", "cp", path.resolve(file), `s3://${bucket}/${who}/${name}`, "--content-type", type, ...(from ? ["--metadata", JSON.stringify(from)] : []), ...region], true);
         if (r.code !== 0) throw new Error(`${file} was not uploaded`);
         out(`${who}: ${name}\n`);
+        if (!from) out("  not from a run folder, so a fix will not know what it was made from\n");
       }
       out(`${site}/videos\n`);
       return 0;
@@ -117,8 +128,10 @@ export async function main(
       const r = await aws(["s3api", "list-objects-v2", "--bucket", bucket, "--prefix", prefix, "--output", "json", ...region]);
       if (r.code !== 0) throw new Error(r.stderr.trim());
       const found = (r.stdout.trim() ? JSON.parse(r.stdout) : {}) as { Contents?: { Key: string; Size: number; LastModified: string }[] };
-      for (const o of found.Contents ?? []) out(`${o.LastModified.slice(0, 10)}  ${(o.Size / 1e6).toFixed(1).padStart(7)} MB  ${o.Key}\n`);
-      if (!found.Contents?.length) out("no videos\n");
+      // The site keeps clients' decisions in the same bucket.
+      const videos = (found.Contents ?? []).filter((o) => !o.Key.startsWith("_"));
+      for (const o of videos) out(`${o.LastModified.slice(0, 10)}  ${(o.Size / 1e6).toFixed(1).padStart(7)} MB  ${o.Key}\n`);
+      if (!videos.length) out("no videos\n");
       return 0;
     }
     if (command === "rm") {

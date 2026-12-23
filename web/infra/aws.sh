@@ -1,6 +1,7 @@
 #!/bin/sh
 # Creates what the site needs in AWS: a private bucket, and a role that only the
-# production deployment of the Vercel project can take, which can only read the bucket.
+# production deployment of the Vercel project can take, which can read the bucket and
+# write only under _decisions/.
 # Run once. A step whose result already exists stops the script.
 set -eu
 BUCKET="${VIBE_BUCKET:-vibedirector-media}"
@@ -38,6 +39,7 @@ aws iam put-role-policy --role-name "$ROLE" --policy-name read-media --policy-do
   \"Version\": \"2012-10-17\",
   \"Statement\": [
     {\"Effect\": \"Allow\", \"Action\": \"s3:ListBucket\", \"Resource\": \"arn:aws:s3:::$BUCKET\"},
-    {\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::$BUCKET/*\"}
+    {\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::$BUCKET/*\"},
+    {\"Effect\": \"Allow\", \"Action\": \"s3:PutObject\", \"Resource\": \"arn:aws:s3:::$BUCKET/_decisions/*\"}
   ]
 }"

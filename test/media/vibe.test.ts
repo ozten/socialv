@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -60,4 +60,14 @@ it("uploads nothing when any file is wrong or the check itself fails", async () 
 it("removes only a video that is there", async () => {
   expect(await vibe(["rm", "saturday-wash", "cut.mp4"])).toMatchObject({ code: 2, changes: [] });
   expect((await vibe(["rm", "saturday-wash", "cut.mp4"], ["saturday-wash/cut.mp4"])).changes).toHaveLength(1);
+});
+
+it("records the run a cut came from", async () => {
+  const cuts = path.join(dir, "runs", "tire-ad-01", "renders", "cuts");
+  await mkdir(cuts, { recursive: true });
+  await writeFile(path.join(cuts, "é 1.mp4"), "video");
+  const { changes } = await vibe(["push", "saturday-wash", path.join(cuts, "é 1.mp4"), "--name", "Tire Ad"]);
+  const args = changes[0]!;
+  expect(JSON.parse(args[args.indexOf("--metadata") + 1]!)).toEqual({ run: "tire-ad-01", cut: "renders%2Fcuts%2F%C3%A9%201.mp4" });
+  expect((await vibe(["push", "saturday-wash", file])).changes[0]).not.toContain("--metadata");
 });

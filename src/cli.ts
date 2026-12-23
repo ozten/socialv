@@ -2,6 +2,7 @@
 // point. Entry points are imported only when their command runs, so that
 // `socialv step` (started by `openboard tasks run` for every task) starts fast.
 
+import path from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { loadConfig, type Config } from "./config.ts";
 
@@ -19,6 +20,7 @@ Commands:
   ideas --run <id>        Put a run's ideas before the owner and apply the decisions, forever
   critique --run <id> --idea <id>
                           Have the panel of critics judge an idea's current version
+  feedback [--client <c>] Bring what a client decides on vibedirector.app to the board, forever
   notify [--test]         Send alerts and waiting approvals to the owner on Telegram
   review [--port N]       Serve review pages and run files on 127.0.0.1
 
@@ -184,6 +186,29 @@ Gemini (GEMINI_API_KEY, paid per token) and Claude (the subscription).
         `${idea}: ${v.keepWatching} of ${v.answered} would keep watching${v.better ? `, ${v.better.yes} of ${v.better.of} prefer it to the last version` : ""}\n`,
       );
       return v.answered > 0 ? 0 : 1;
+    },
+  },
+  feedback: {
+    usage: `Usage: socialv feedback [--client <name>]
+
+Asks S3 every 30 seconds for what the client decided on vibedirector.app, and
+passes each on two minutes after the tap: a fix becomes a task in
+feedback/<client>, an approval a note there. Each also goes to Telegram when it
+is set up. Decisions made while this is stopped wait. Uses no language model
+and approves no spending. Needs the AWS login that \`vibe\` uses.
+
+  --client <name>   the client's folder; default: the project folder's name
+`,
+    options: { ...help, client: { type: "string" } },
+    positionals: 0,
+    handlesSignals: true,
+    async run(config, values, _p, signal) {
+      const client = optional(values, "client") ?? path.basename(config.projectDir);
+      const { isClient } = await import("../web/lib/access.ts");
+      if (!isClient(client)) throw new UsageError(`"${client}" is not a client's folder`);
+      const { runFeedback } = await import("./feedback/index.ts");
+      await runFeedback(config, client, signal);
+      return signalExit(signal);
     },
   },
   notify: {

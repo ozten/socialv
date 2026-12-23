@@ -1,6 +1,6 @@
 # vibedirector.app
 
-Where clients sign in, watch and download their videos. Next.js on Vercel, sign-in by
+Where clients sign in, watch, approve and download their videos. Next.js on Vercel, sign-in by
 Clerk, files in a private S3 bucket.
 
 ## Giving someone a video
@@ -12,7 +12,17 @@ bin/vibe rm saturday-wash "One Dollar.mp4"
 ```
 
 It uses the `aws` program and its default account; `AWS_PROFILE` picks another. The
-video is on the site at once, with no deploy.
+video is on the site at once, with no deploy. Push a cut from its run folder
+(`runs/<run>/...`), so that a fix knows what it was made from.
+
+## Hearing back
+
+```sh
+SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback
+```
+
+Keep it running: it brings what the client decides to the board and Telegram. Decisions
+made while it is stopped wait. Design: `docs/plans/2026-12-23-approval-feed-design.md`.
 
 ## Giving someone access
 
@@ -30,8 +40,9 @@ Addresses belong in those settings, never in this repository, which is public.
 - `/videos` lists the folders the signed-in person may see. `/videos/file` checks again
   and redirects to a link straight to S3 that works for 15 minutes, so no video passes
   through Vercel.
+- `/videos/decisions` records an approval or a fix under `_decisions/` in the same bucket.
 - Vercel holds no AWS key. Its production deployments take the role `vibedirector-web`,
-  which can only read this bucket. `infra/aws.sh` created the bucket and the role.
+  which can read this bucket and write only under `_decisions/`. `infra/aws.sh` created the bucket and the role.
 
 ## Running and deploying
 

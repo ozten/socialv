@@ -1,51 +1,22 @@
 # Handoff
 
-Written 2026-12-22. Rewrite or delete this file when it goes stale.
+Written 2026-12-23. Rewrite or delete this file when it goes stale.
 
-## Next: the approval feed
+## Next: the fixing agent
 
-V0 of https://vibedirector.app is done: the owner uploads a video with `bin/vibe`, and
-the first client signs in and downloads it. The client has done this for real.
+The approval feed is live at https://vibedirector.app/videos, and `socialv feedback`
+brings decisions to the board and Telegram. Design, and what step 3 should do:
+`docs/plans/2026-12-23-approval-feed-design.md`.
 
-The owner wants the approval feed next. The product notes are in `docs/inbox/SCRATCH.md`,
-under "Approval of finished videos". In short: finished videos in a TikTok-style feed.
-Swipe to approve, or tap a reason to fix it ("wrong info", "too salesy", "doesn't sound
-like me").
-
-The owner decided, 2026-12-22:
-
-- **The client's approval counts.** The owner keeps control of the budget and the API keys.
-- **A tapped reason goes straight into the pipeline**, with no stop at the owner first.
-- **Voice notes wait** for a later version.
-
-Read together: a tap may start work by itself, but anything that costs money still
-goes through the owner's spending approval, as now. The keys stay on this Mac, not on
-the site. Confirm that reading when showing the design.
-
-Nothing is designed or built yet. Agree a short design with the owner first.
-
-### To settle in the design
-
-- **Where decisions are kept.** There is no database, and the site can only read S3.
-  Small JSON files in S3 would need write access added to the role `vibedirector-web`,
-  limited to where they go. The other way is a small database.
-- **If they go in the same bucket, not as `<folder>/<file>`.** `parseKey` in
-  `web/lib/access.ts` takes any key of that shape for a client's video, so
-  `decisions/x.json` would show up as a video for someone who sees every client.
-- **Which cut was judged.** `vibe push --replace` puts a new cut under the same key. A
-  decision must name the exact file, such as by its ETag, so that an approval does not
-  carry over to a new cut.
-- **How a tapped reason reaches the pipeline.** The pipeline runs on this Mac, so
-  something here has to fetch decisions from the site's store, as `ideas` does from the
-  board. Decide what happens while it is not running.
-- **What the pipeline does with one.** Nothing takes a finished cut and a reason today.
-  `revise` with notes exists at the conductor's gates (`src/conductor/`), but recent
-  cuts were assembled by scripts in the run folder. `vibe push` also does not record
-  which run a video came from, and a fix needs to know.
-- **The board trusts only the owner's handle** (`owner` in `src/config.ts`). A client's
-  decision must not be posted as the owner's, or it could approve spending.
-- **Can the client undo** an approval or a reason?
-- **Phones first.** Swiping needs a button that does the same. Downloading must still work.
+- **`feedback` must be running** for anything to arrive:
+  `SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback`. `up` does not start it.
+- **Nothing claims the fix tasks yet.** They wait for `editor` in `feedback/<client>`.
+  Until step 3, someone has to act on them.
+- **The two videos in the bucket do not say which run they came from**: they were pushed
+  before that was recorded. Vulture Timer is `vultures-01/renders/cuts/vultures-v3.mp4`
+  (same size), built by `cut2.py` from `v3.json`.
+- **The Tire Ad file was not found on this Mac**, only `tire-ad-01/renders/cuts/cut.sh`.
+  Nobody has checked that the script can rebuild it. The bucket may hold the only copy.
 
 ## What exists
 
@@ -54,6 +25,9 @@ Nothing is designed or built yet. Agree a short design with the owner first.
 | Part | Where |
 |---|---|
 | Upload, list, remove | `bin/vibe`, `src/media/vibe.ts`; tests in `test/media/` |
+| The feed | `web/app/videos/feed.tsx`, `web/app/videos/decisions/route.ts` |
+| Decisions: rules, S3 | `web/lib/decisions.ts`, `web/lib/decision-store.ts`; used by both sides |
+| Decisions to the board | `src/feedback/`; tests in `test/feedback/` |
 | Who sees what | `web/lib/access.ts` (no network), `web/lib/session.ts`; tests in `test/web/` |
 | S3 lists and links | `web/lib/media.ts` |
 | Pages | `web/app/`: `/`, `/sign-in`, `/videos`, `/videos/file` |

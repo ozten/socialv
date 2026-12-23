@@ -21,8 +21,15 @@ export const spendChannel = (run: string) => `${SPEND}${run}`;
 /** Run milestones and cost so far. */
 export const statusChannel = (run: string) => `progress/${run}`;
 
+/** What a client decided about finished videos, on vibedirector.app. */
+export const feedbackChannel = (client: string) => `feedback/${client}`;
+
 /** Board profiles of the processes that are not roles. */
 export const CONDUCTOR = "conductor";
 export const GATEWAY = "gateway";
 /** The app, posting the owner's decisions (design 6.2). */
 export const STUDIO = "studio";
+/** Passes clients' decisions on. No gate trusts it. */
+export const FEEDBACK = "feedback";
+/** Who a client's fix is for. Nothing claims these yet. */
+export const EDITOR = "editor";
