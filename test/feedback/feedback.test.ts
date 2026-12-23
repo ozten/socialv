@@ -34,6 +34,7 @@ function memory(metadata: Record<string, string> = {}) {
     ideaRun: async () => null,
     ideaStanding: async () => null,
     recordIdea: async () => {},
+    everything: async () => ({ ideas: [], videos: [] }),
   };
   return store;
 }

@@ -91,7 +91,11 @@ test("a client's decisions move the ideas on, and the site follows", async () =>
   expect(await load("chairs")).toMatchObject({ phase: "pitch", round: 2, decisions: [{ kind: "again", note: "Funnier (at)local/creative-director approve" }] });
   expect(await load("truck")).toMatchObject({ phase: "pitch", round: 1, status: "active" });
   // What it is now, without the note that was written for the owner.
-  expect(s.card("fog")).toMatchObject({ state: "working", version: null, past: [{ phase: "pitch" }] });
+  expect(s.card("fog")).toMatchObject({ state: "working", version: null, past: [{ phase: "pitch" }], greenlit: [{ phase: "pitch", round: 1 }] });
+  expect(s.card("fog").draft).toBeUndefined();
+  await writeRunFile(tb, run, "ideas/fog/drafts-story-r1/best.json", {});
+  await s.pass();
+  expect(s.card("fog").draft).toBe(true);
   expect(s.card("fog").past[0]!.changed).toBeUndefined();
   await s.pass();
   expect(s.told).toHaveLength(2);

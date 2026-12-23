@@ -1,6 +1,7 @@
 // Reads and writes decisions in S3. The site and the Mac each give their own client.
 
 import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3";
+import type { Everything } from "./admin.ts";
 import {
   archivedKey,
   bareEtag,
@@ -19,6 +20,7 @@ import {
   ideaDecisionPrefix,
   ideaStanding,
   indexKey,
+  isIdeaDecisionKey,
   isIndexKey,
   type IdeaDecisionFile,
   type IdeaIndex,
@@ -50,6 +52,8 @@ export interface DecisionStore {
   ideaRun(client: string, run: string): Promise<IdeaIndex | null>;
   ideaStanding(subject: Subject): Promise<IdeaStanding | null>;
   recordIdea(decision: IdeaDecisionFile): Promise<void>;
+  /** Every decision about every client's ideas and videos. */
+  everything(): Promise<Everything>;
 }
 
 const status = (error: unknown) => (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
@@ -133,6 +137,22 @@ export function decisionStore(s3: S3Client, bucket: string): DecisionStore {
     },
     async recordIdea(decision) {
       if (!(await create(`${ideaDecisionPrefix(decision)}${decision.id}.json`, decision))) throw new Error(`decision ${decision.id} already exists`);
+    },
+    async everything() {
+      const keys = await list(DECISIONS);
+      const there = new Set(keys);
+      const all = <T>(wanted: string[]) =>
+        Promise.all(
+          wanted.map(async (key) => ({
+            decision: await json<T>(key),
+            settled: there.has(settledKey(key)) ? await json<Settled>(settledKey(key)) : null,
+          })),
+        );
+      const [ideas, videos] = await Promise.all([
+        all<IdeaDecisionFile>(keys.filter(isIdeaDecisionKey)),
+        all<Decision>(keys.filter((key) => parseDecisionKey(key))),
+      ]);
+      return { ideas, videos };
     },
     async review(video, client, etag) {
       const keys = await list(decisionPrefix(client, etag));

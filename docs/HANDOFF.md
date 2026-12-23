@@ -34,6 +34,10 @@ they decide. Built so far, with the design of each in `docs/plans/`:
 - **Archive**, https://vibedirector.app/videos/archive: a video moves there when the client
   downloads it, or with `bin/vibe archive`.
 
+- **Admin**, https://vibedirector.app/admin: for people with `*` in `VIBE_ACCESS`. What is
+  greenlit, by whom, and what waits for the owner, such as a draft that needs pictures
+  (`web/lib/admin.ts`). Others get "not found".
+
 ### Next, in the order proposed to the owner
 
 1. **Pictures and the version file without an agent.** Writing now starts on a decision

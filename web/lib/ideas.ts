@@ -53,6 +53,10 @@ export interface IdeaCard {
   version: Version | null;
   /** What was greenlit on the way here, first phase first. */
   past: Version[];
+  /** When each phase was greenlit. Only /admin shows this and `draft`. */
+  greenlit?: { phase: Phase; round: number; at: string }[];
+  /** The next version is written, and waits for its pictures and the owner's look. */
+  draft?: true;
 }
 export interface IdeaIndex {
   v: 1;
@@ -96,6 +100,8 @@ export interface IdeaDecisionFile extends Subject {
 }
 
 export const ideaDecisionPrefix = (s: Omit<Subject, "sha">) => `${DECISIONS}${s.client}/ideas/${s.run}/${s.idea}/${s.phase}-r${s.round}/`;
+/** Whether this is a decision about an idea, and not what became of one. */
+export const isIdeaDecisionKey = (key: string) => /^_decisions\/[^/]+\/ideas\/(?:[^/]+\/){3}[^/.]+\.json$/.test(key);
 
 export type IdeaRequest =
   | { action: "decide"; subject: Subject; kind: IdeaKind; note: string }

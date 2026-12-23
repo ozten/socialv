@@ -175,12 +175,16 @@ export async function develop(
   return kept("best.json", async () => best);
 }
 
+/** Whether the writing for the current phase and round is finished. */
+export const drafted = async (config: Config, run: string, idea: Idea) =>
+  (await readIfExists(path.join(draftsDir(config, run, idea), "best.json"))) !== null;
+
 /** Active ideas that a decision has sent on, with neither a version nor a finished draft yet. */
 export async function toWrite(config: Config, run: string): Promise<Idea[]> {
   const out: Idea[] = [];
   for (const { idea, version, problem } of (await loadIdeas(config, run)).ideas) {
     if (idea.status !== "active" || version || problem || idea.decisions.length === 0) continue;
-    if ((await readIfExists(path.join(draftsDir(config, run, idea), "best.json"))) === null) out.push(idea);
+    if (!(await drafted(config, run, idea))) out.push(idea);
   }
   return out;
 }

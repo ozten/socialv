@@ -27,6 +27,7 @@ import { connect } from "../board/connect.ts";
 import { FEEDBACK } from "../channels.ts";
 import type { Config } from "../config.ts";
 import { currentKey, ideaGates, ideaPass, reviewable } from "../ideas/desk.ts";
+import { drafted } from "../ideas/writer.ts";
 import { ideaDir, loadGreenlit, loadIdeas, versionName, type LoadedIdea } from "../ideas/store.ts";
 import { PHASES } from "../schemas/idea.ts";
 import { inside, readIfExists, sha256 } from "../step/files.ts";
@@ -188,6 +189,8 @@ async function cardOf(config: Config, client: string, run: string, l: LoadedIdea
     round: idea.round,
     version: idea.status === "ready" ? null : await shown(l, idea, waiting),
     past,
+    greenlit: idea.decisions.filter((d) => d.kind === "greenlight").map(({ phase, round, at }) => ({ phase, round, at })),
+    ...(idea.status === "active" && !l.version && (await drafted(config, run, idea)) ? { draft: true as const } : {}),
   };
 }
 
