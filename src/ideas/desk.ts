@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { BoardError, type Board, type Message } from "openboardlol";
 import { connect } from "../board/connect.ts";
 import { formatGateDecision, packetIndex, parseGateReply, type GateDecision } from "../board/gate.ts";
-import { CONDUCTOR, gatesChannel, STUDIO } from "../channels.ts";
+import { CONDUCTOR, FEEDBACK, gatesChannel, STUDIO } from "../channels.ts";
 import { handleOf, type Config } from "../config.ts";
 import { PHASES, type Idea, type IdeaDecision, type Phase } from "../schemas/idea.ts";
 import { decided, loadIdeas, saveIdea, type LoadedIdea } from "./store.ts";
@@ -73,7 +73,8 @@ export async function ideaGates(config: Config, board: Board, run: string, wante
 async function readGate(config: Config, board: Board, root: Message): Promise<IdeaGate> {
   const replies = (await board.thread(root.id)).replies.filter((r) => !r.deleted_at);
   const at = packetIndex(replies, handleOf(config, CONDUCTOR));
-  const owners = [config.owner, handleOf(config, STUDIO)];
+  // `feedback` brings clients' decisions about ideas. The spend gates have a list of their own, without it.
+  const owners = [config.owner, handleOf(config, STUDIO), handleOf(config, FEEDBACK)];
   let decision: IdeaGate["decision"] = null;
   for (const message of at < 0 ? [] : replies.slice(at + 1)) {
     const value = owners.includes(message.by.handle) ? parseGateReply(message.text) : null;

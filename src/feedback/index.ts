@@ -2,7 +2,7 @@
 // half minute, so decisions made while it is not running wait there. A fix
 // becomes a task on the board; an approval becomes a note. Both reach the
 // owner's phone. No language model, and nothing here can approve spending:
-// it posts as `feedback`, which no gate trusts.
+// it posts as `feedback`, which only the reviews of ideas trust.
 
 import path from "node:path";
 import { S3Client } from "@aws-sdk/client-s3";
@@ -12,6 +12,7 @@ import { connect } from "../board/connect.ts";
 import { EDITOR, FEEDBACK, feedbackChannel } from "../channels.ts";
 import type { Config } from "../config.ts";
 import { sendTelegram, telegramSettings } from "../notify/telegram.ts";
+import { ideasPass, s3Shelf } from "./ideas.ts";
 import { readIfExists, writeAtomic } from "../step/files.ts";
 
 /** How long a client has to take a tap back before anything happens. */
@@ -32,7 +33,7 @@ type Seen = Record<string, "approve" | "fix" | "undone">;
 const title = (d: Decision) => path.basename(d.video).replace(/\.[^.]+$/, "");
 const who = (d: Decision) => (d.role === "owner" ? "You" : "Client");
 /** Their words must not call an agent: `@name` on the board does. */
-const quoted = (text: string) => text.replaceAll("@", "(at)").replace(/\s+/g, " ");
+export const quoted = (text: string) => text.replaceAll("@", "(at)").replace(/\s+/g, " ");
 
 function taskText(d: Decision, run: string | undefined, cut: string | undefined, replaced: boolean): string {
   if (d.kind !== "fix") throw new Error("only a fix becomes a task");
@@ -114,20 +115,23 @@ export async function feedbackPass(config: Config, { client, store, tell, now = 
 }
 
 /** Passes decisions on until `signal` aborts. */
-export async function runFeedback(config: Config, client: string, signal: AbortSignal): Promise<void> {
+export async function runFeedback(config: Config, client: string, runs: string[], signal: AbortSignal): Promise<void> {
   const log = (line: string) => process.stdout.write(`${line}\n`);
   const s3 = new S3Client({ region: process.env.VIBE_REGION ?? "us-west-2" });
-  const store = decisionStore(s3, process.env.VIBE_BUCKET ?? "vibedirector-media");
+  const bucket = process.env.VIBE_BUCKET ?? "vibedirector-media";
+  const store = decisionStore(s3, bucket);
+  const shelf = s3Shelf(s3, bucket);
   const settings = telegramSettings(config.projectDir);
   if (!settings) log("Telegram is not set up, so decisions only go to the board");
   const tell = async (text: string) => {
     if (settings) await sendTelegram(settings, text, { signal });
   };
-  log(`waiting for decisions about ${client}`);
+  log(`waiting for decisions about ${client}${runs.length ? `; showing the ideas of ${runs.join(", ")}` : ""}`);
   let last = "";
   while (!signal.aborted) {
     try {
       for (const line of await feedbackPass(config, { client, store, tell })) log(line);
+      for (const run of runs) for (const line of await ideasPass(config, { client, run, store, shelf, tell })) log(line);
       last = "";
     } catch (error) {
       if (signal.aborted) return;

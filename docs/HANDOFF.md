@@ -2,14 +2,21 @@
 
 Written 2026-12-23. Rewrite or delete this file when it goes stale.
 
-## Next: the fixing agent
+## Next: take the owner out of the loop
+
+Clients now decide ideas at https://vibedirector.app/ideas. The owner wants the client's people to
+decide in their place. How it works and what is missing:
+`docs/plans/2026-12-23-client-ideas-design.md`. The largest gap is that nothing starts writing
+when a decision arrives.
+
+## Also next: the fixing agent
 
 The approval feed is live at https://vibedirector.app/videos, and `socialv feedback`
 brings decisions to the board and Telegram. Design, and what step 3 should do:
 `docs/plans/2026-12-23-approval-feed-design.md`.
 
 - **`feedback` must be running** for anything to arrive:
-  `SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback`. `up` does not start it.
+  `SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback --ideas patio-01`. `up` does not start it.
 - **Nothing claims the fix tasks yet.** They wait for `editor` in `feedback/<client>`.
   Until step 3, someone has to act on them.
 - **The two videos in the bucket do not say which run they came from**: they were pushed
@@ -25,6 +32,7 @@ brings decisions to the board and Telegram. Design, and what step 3 should do:
 | Part | Where |
 |---|---|
 | Upload, list, remove | `bin/vibe`, `src/media/vibe.ts`; tests in `test/media/` |
+| Ideas for clients | `web/app/ideas/`, `web/lib/ideas.ts`, `src/feedback/ideas.ts` |
 | The feed | `web/app/videos/feed.tsx`, `web/app/videos/decisions/route.ts` |
 | Decisions: rules, S3 | `web/lib/decisions.ts`, `web/lib/decision-store.ts`; used by both sides |
 | Decisions to the board | `src/feedback/`; tests in `test/feedback/` |

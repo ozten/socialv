@@ -29,7 +29,7 @@ export const CONDUCTOR = "conductor";
 export const GATEWAY = "gateway";
 /** The app, posting the owner's decisions (design 6.2). */
 export const STUDIO = "studio";
-/** Passes clients' decisions on. No gate trusts it. */
+/** Passes clients' decisions on. It can decide ideas; no spend gate trusts it. */
 export const FEEDBACK = "feedback";
 /** Who a client's fix is for. Nothing claims these yet. */
 export const EDITOR = "editor";

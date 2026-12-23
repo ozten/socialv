@@ -1,6 +1,6 @@
 # vibedirector.app
 
-Where clients sign in, watch, approve and download their videos. Next.js on Vercel, sign-in by
+Where clients sign in, decide ideas, and watch, approve and download their videos. Next.js on Vercel, sign-in by
 Clerk, files in a private S3 bucket.
 
 ## Giving someone a video
@@ -22,11 +22,13 @@ A video moves from "To review" to "Archive" when the client downloads it, or wit
 ## Hearing back
 
 ```sh
-SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback
+SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback --ideas patio-01
 ```
 
-Keep it running: it brings what the client decides to the board and Telegram. Decisions
-made while it is stopped wait. Design: `docs/plans/2026-12-23-approval-feed-design.md`.
+Keep it running: it shows the run's ideas on `/ideas`, and brings what the client decides to
+the board and Telegram. Decisions
+made while it is stopped wait. Designs: `2026-12-23-approval-feed-design.md` and
+`2026-12-23-client-ideas-design.md` in `docs/plans/`.
 
 ## Giving someone access
 

@@ -198,8 +198,11 @@ is set up. Decisions made while this is stopped wait. Uses no language model
 and approves no spending. Needs the AWS login that \`vibe\` uses.
 
   --client <name>   the client's folder; default: the project folder's name
+  --ideas <runs>    also show the ideas of these runs to the client, and apply
+                    what they decide; separate several with commas. A new version
+                    is visible to them within half a minute of being written
 `,
-    options: { ...help, client: { type: "string" } },
+    options: { ...help, client: { type: "string" }, ideas: { type: "string" } },
     positionals: 0,
     handlesSignals: true,
     async run(config, values, _p, signal) {
@@ -207,7 +210,9 @@ and approves no spending. Needs the AWS login that \`vibe\` uses.
       const { isClient } = await import("../web/lib/access.ts");
       if (!isClient(client)) throw new UsageError(`"${client}" is not a client's folder`);
       const { runFeedback } = await import("./feedback/index.ts");
-      await runFeedback(config, client, signal);
+      const runs = optional(values, "ideas")?.split(",").map((r) => r.trim()) ?? [];
+      if (!runs.every(isClient)) throw new UsageError("--ideas takes run names, separated by commas");
+      await runFeedback(config, client, runs, signal);
       return signalExit(signal);
     },
   },

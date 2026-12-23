@@ -14,6 +14,17 @@ import {
   type Settled,
   type Standing,
 } from "./decisions.ts";
+import {
+  IDEAS,
+  ideaDecisionPrefix,
+  ideaStanding,
+  indexKey,
+  isIndexKey,
+  type IdeaDecisionFile,
+  type IdeaIndex,
+  type IdeaStanding,
+  type Subject,
+} from "./ideas.ts";
 
 export interface Head {
   etag: string;
@@ -34,6 +45,11 @@ export interface DecisionStore {
   /** The same, and whether the cut is in the archive. */
   review(video: string, client: string, etag: string): Promise<{ standing: Standing | null; archived: boolean }>;
   archive(client: string, etag: string): Promise<void>;
+  /** Every published run of a client, or of all of them. */
+  ideas(client: string | null): Promise<IdeaIndex[]>;
+  ideaRun(client: string, run: string): Promise<IdeaIndex | null>;
+  ideaStanding(subject: Subject): Promise<IdeaStanding | null>;
+  recordIdea(decision: IdeaDecisionFile): Promise<void>;
 }
 
 const status = (error: unknown) => (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
@@ -91,6 +107,32 @@ export function decisionStore(s3: S3Client, bucket: string): DecisionStore {
     standing: async (video, client, etag) => (await store.review(video, client, etag)).standing,
     async archive(client, etag) {
       await create(archivedKey(client, etag), { at: new Date().toISOString() });
+    },
+    async ideas(client) {
+      const keys = (await list(client === null ? IDEAS : `${IDEAS}${client}/`)).filter(isIndexKey);
+      return Promise.all(keys.map((key) => json<IdeaIndex>(key)));
+    },
+    async ideaRun(client, run) {
+      try {
+        return await json<IdeaIndex>(indexKey(client, run));
+      } catch (error) {
+        if (status(error) === 404) return null;
+        throw error;
+      }
+    },
+    async ideaStanding(subject) {
+      const keys = await list(ideaDecisionPrefix(subject));
+      const there = new Set(keys);
+      const all = keys
+        .filter((key) => !key.endsWith(".settled.json"))
+        .map(async (key) => ({
+          decision: await json<IdeaDecisionFile>(key),
+          state: there.has(settledKey(key)) ? (await json<Settled>(settledKey(key))).state : null,
+        }));
+      return ideaStanding(await Promise.all(all), subject.sha);
+    },
+    async recordIdea(decision) {
+      if (!(await create(`${ideaDecisionPrefix(decision)}${decision.id}.json`, decision))) throw new Error(`decision ${decision.id} already exists`);
     },
     async review(video, client, etag) {
       const keys = await list(decisionPrefix(client, etag));

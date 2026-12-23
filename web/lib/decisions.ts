@@ -42,7 +42,7 @@ export interface Settled {
 
 export const NOTE_LIMIT = 500;
 const ETAG = /^[0-9a-f]{32}(-\d+)?$/;
-const ID = /^\d{8}T\d{9}Z-[0-9a-f]{8}$/;
+export const ID = /^\d{8}T\d{9}Z-[0-9a-f]{8}$/;
 
 /** S3 gives an ETag in quotes. */
 export const bareEtag = (etag: string | undefined) => (etag ?? "").replaceAll('"', "");

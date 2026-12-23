@@ -52,6 +52,9 @@ async function listPrefix(prefix: string): Promise<Video[]> {
   return videos;
 }
 
+/** The same kind of link for an idea's picture or rough cut. */
+export const assetLink = (key: string) => getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket(), Key: key }), { expiresIn: LINK_SECONDS });
+
 /** A link straight to the file in S3 that works for a few minutes. */
 export function signedLink(key: string, how: "download" | "watch"): Promise<string> {
   const { name } = parseKey(key)!;

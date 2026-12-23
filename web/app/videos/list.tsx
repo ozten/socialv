@@ -1,14 +1,14 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { UserButton } from "@clerk/nextjs";
+import Link from "next/link";
 import { decisions, listVideos } from "../../lib/media.ts";
 import { currentAccess } from "../../lib/session.ts";
+import { SiteHeader } from "../header.tsx";
 import { Feed, type Place } from "./feed.tsx";
 
 const day = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/Los_Angeles" });
 
 const EMPTY: Record<Place, string> = {
-  review: "Nothing to review right now. We will let you know when the next video is ready.",
+  review: "No videos to review right now.",
   archive: "Videos move here once you download them.",
 };
 
@@ -31,18 +31,13 @@ export async function VideosPage({ place }: { place: Place }) {
   if (place === "review") items.sort((a, b) => Number(a.standing !== null) - Number(b.standing !== null));
   return (
     <main className="feed-page">
-      <header>
-        <nav aria-label="Your videos">
-          <Link href="/videos" prefetch={false} aria-current={place === "review" ? "page" : undefined}>
-            To review
-          </Link>
-          <Link href="/videos/archive" prefetch={false} aria-current={place === "archive" ? "page" : undefined}>
-            Archive
-          </Link>
-        </nav>
-        <UserButton />
-      </header>
-      {items.length === 0 ? <p className="empty">{EMPTY[place]}</p> : <Feed key={place} items={items} place={place} archives={access !== "*"} />}
+      <SiteHeader at={place === "review" ? "/videos" : "/videos/archive"} />
+      {items.length === 0 ? (
+        <div className="empty">
+          <p>{EMPTY[place]}</p>
+          {place === "review" && <Link href="/ideas">See the ideas we are working on</Link>}
+        </div>
+      ) : <Feed key={place} items={items} place={place} archives={access !== "*"} />}
     </main>
   );
 }

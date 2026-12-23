@@ -30,6 +30,10 @@ function memory(metadata: Record<string, string> = {}) {
     standing: async () => null,
     review: async () => ({ standing: null, archived: false }),
     archive: async () => {},
+    ideas: async () => [],
+    ideaRun: async () => null,
+    ideaStanding: async () => null,
+    recordIdea: async () => {},
   };
   return store;
 }
