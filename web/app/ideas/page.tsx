@@ -73,6 +73,7 @@ export default async function Ideas() {
                             {STATUS[i.state](i)}
                           </p>
                           <p>{v?.logline}</p>
+                          {i.state === "waiting" && !i.answered && <span className="button">Please review</span>}
                         </div>
                       </Link>
                     </li>

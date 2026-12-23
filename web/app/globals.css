@@ -54,9 +54,11 @@ h1, h2, p { margin: 0; }
 .page a { color: inherit; }
 .quiet { font-size: .9rem; opacity: .75; }
 .cards { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
-.cards a { display: block; height: 100%; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; text-decoration: none; }
+.cards a { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; text-decoration: none; }
 .cards img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-.cards a > div { display: grid; gap: .35rem; padding: .9rem; }
+.cards a > div { flex: 1; display: flex; flex-direction: column; gap: .35rem; padding: .9rem; }
+/* The whole card is the link, so this is only its label. */
+.cards .button { margin-top: auto; }
 .cards h3 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .9rem; }
 .steps li { opacity: .6; }
