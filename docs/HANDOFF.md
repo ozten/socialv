@@ -10,7 +10,17 @@ the first client signs in and downloads it. The client has done this for real.
 The owner wants the approval feed next. The product notes are in `docs/inbox/SCRATCH.md`,
 under "Approval of finished videos". In short: finished videos in a TikTok-style feed.
 Swipe to approve, or tap a reason to fix it ("wrong info", "too salesy", "doesn't sound
-like me"), or leave a voice note.
+like me").
+
+The owner decided, 2026-12-22:
+
+- **The client's approval counts.** The owner keeps control of the budget and the API keys.
+- **A tapped reason goes straight into the pipeline**, with no stop at the owner first.
+- **Voice notes wait** for a later version.
+
+Read together: a tap may start work by itself, but anything that costs money still
+goes through the owner's spending approval, as now. The keys stay on this Mac, not on
+the site. Confirm that reading when showing the design.
 
 Nothing is designed or built yet. Agree a short design with the owner first.
 
@@ -25,11 +35,16 @@ Nothing is designed or built yet. Agree a short design with the owner first.
 - **Which cut was judged.** `vibe push --replace` puts a new cut under the same key. A
   decision must name the exact file, such as by its ETag, so that an approval does not
   carry over to a new cut.
-- **How a decision gets back here.** Decisions on the site do not reach an agent or the
-  owner by themselves. Perhaps a `vibe` command that lists them, and a Telegram line
-  (`src/notify/telegram.ts`).
-- **Whose decision counts**: the client's, the owner's, or both. Can it be undone?
-- **Voice notes** need the browser's microphone and an upload. They could come second.
+- **How a tapped reason reaches the pipeline.** The pipeline runs on this Mac, so
+  something here has to fetch decisions from the site's store, as `ideas` does from the
+  board. Decide what happens while it is not running.
+- **What the pipeline does with one.** Nothing takes a finished cut and a reason today.
+  `revise` with notes exists at the conductor's gates (`src/conductor/`), but recent
+  cuts were assembled by scripts in the run folder. `vibe push` also does not record
+  which run a video came from, and a fix needs to know.
+- **The board trusts only the owner's handle** (`owner` in `src/config.ts`). A client's
+  decision must not be posted as the owner's, or it could approve spending.
+- **Can the client undo** an approval or a reason?
 - **Phones first.** Swiping needs a button that does the same. Downloading must still work.
 
 ## What exists
