@@ -20,6 +20,10 @@ Commands:
   ideas --run <id>        Put a run's ideas before the owner and apply the decisions, forever
   critique --run <id> --idea <id>
                           Have the panel of critics judge an idea's current version
+  write --run <id>        Write an idea's next version when a decision asks for it, forever
+  picture --out <png> --prompt <file> [picture...]
+                          Make one picture with Gemini
+  gemini-cost             What Gemini has cost, by day and purpose
   feedback [--client <c>] Bring what a client decides on vibedirector.app to the board, forever
   notify [--test]         Send alerts and waiting approvals to the owner on Telegram
   review [--port N]       Serve review pages and run files on 127.0.0.1
@@ -35,7 +39,8 @@ type Values = Record<string, string | boolean | undefined>;
 interface Command {
   usage: string;
   options: Options;
-  positionals: number;
+  /** How many, or `any`. */
+  positionals: number | "any";
   /** Returns the exit code. `signal` aborts on SIGINT or SIGTERM, when `handlesSignals`. */
   run(config: Config, values: Values, positionals: string[], signal: AbortSignal): Promise<number>;
   handlesSignals: boolean;
@@ -170,8 +175,10 @@ Ctrl-C. Uses no language model.
     usage: `Usage: socialv critique --run <id> --idea <id>
 
 Has every critic on the panel judge the idea's current version against
-runs/<id>/brief.md, and writes <phase>-r<round>.panel.json beside it. Calls
-Gemini (GEMINI_API_KEY, paid per token) and Claude (the subscription).
+runs/<id>/brief.md, and writes <phase>-r<round>.panel.json beside it. Before
+there is a version it judges <phase>-r<round>.draft.json, which the client does
+not see. Calls Gemini (paid, within the day's limit) and Claude (the
+subscription).
 `,
     options: { ...help, run: { type: "string" }, idea: { type: "string" } },
     positionals: 0,
@@ -186,6 +193,85 @@ Gemini (GEMINI_API_KEY, paid per token) and Claude (the subscription).
         `${idea}: ${v.keepWatching} of ${v.answered} would keep watching${v.better ? `, ${v.better.yes} of ${v.better.of} prefer it to the last version` : ""}\n`,
       );
       return v.answered > 0 ? 0 : 1;
+    },
+  },
+  write: {
+    usage: `Usage: socialv write --run <id>
+
+When a decision sends an idea to a new phase or round, has Claude and Gemini
+write it and the critics judge it, and leaves the winner in
+ideas/<idea>/drafts-<phase>-r<round>/best.json. The client does not see that: it
+still needs pictures and a version file. Gemini is paid for, within
+gemini.day_usd in the project's socialv.json; without that setting nothing is
+spent. Stops on Ctrl-C, and goes on from the last finished step when started
+again.
+`,
+    options: { ...help, run: { type: "string" } },
+    positionals: 0,
+    handlesSignals: true,
+    async run(config, values, _p, signal) {
+      const run = required(values, "run");
+      const { runWriter } = await import("./ideas/writer.ts");
+      const { sendTelegram, telegramSettings } = await import("./notify/telegram.ts");
+      const settings = telegramSettings(config.projectDir);
+      await runWriter(config, run, {
+        signal,
+        log: (line) => void process.stdout.write(`${line}\n`),
+        tell: async (text) => {
+          if (settings) await sendTelegram(settings, text, { signal });
+        },
+      });
+      return signalExit(signal);
+    },
+  },
+  picture: {
+    usage: `Usage: socialv picture --out <file.png> --prompt <file> [--for <words>] [--size 1K|2K] [picture...]
+
+Makes one 9:16 picture with Gemini. The prompt calls the pictures given Image 1,
+Image 2 and so on, in order. Never replaces a file. Keeps the prompt beside the
+picture, prints what it cost, and keeps to the day's Gemini limit.
+
+  --for <words>   what the cost is recorded under; default: the file's name
+`,
+    options: { ...help, out: { type: "string" }, prompt: { type: "string" }, for: { type: "string" }, size: { type: "string" } },
+    positionals: "any",
+    handlesSignals: false,
+    async run(config, values, pictures) {
+      const size = optional(values, "size") ?? "1K";
+      if (size !== "1K" && size !== "2K") throw new UsageError("--size is 1K or 2K");
+      const out = required(values, "out");
+      const promptFile = required(values, "prompt");
+      const { makePicture } = await import("./ideas/picture.ts");
+      const usd = await makePicture(config, { out, promptFile, pictures, size, purpose: optional(values, "for") ?? path.basename(out) });
+      process.stdout.write(`${out} $${usd.toFixed(3)}\n`);
+      return 0;
+    },
+  },
+  "gemini-cost": {
+    usage: `Usage: socialv gemini-cost
+
+What Gemini has cost, by day and purpose, from .socialv/gemini.jsonl. A call
+whose answer never came counts as the most it could have cost. The record starts
+on 2026-12-23.
+`,
+    options: { ...help },
+    positionals: 0,
+    handlesSignals: false,
+    async run(config) {
+      const { dayLimit, dayOf, readSpending } = await import("./ideas/gemini.ts");
+      const limit = dayLimit(config.projectDir);
+      const days = new Map<string, Map<string, number[]>>();
+      for (const l of readSpending(config.projectDir)) {
+        const day = dayOf(new Date(l.at));
+        const purposes = days.get(day) ?? new Map<string, number[]>();
+        days.set(day, purposes.set(l.for, [...(purposes.get(l.for) ?? []), l.usd]));
+      }
+      const sum = (usd: number[]) => usd.reduce((a, b) => a + b, 0);
+      for (const [day, purposes] of days) {
+        process.stdout.write(`${day}  $${sum([...purposes.values()].flat()).toFixed(2)} of $${limit.toFixed(2)}\n`);
+        for (const [what, usd] of purposes) process.stdout.write(`  $${sum(usd).toFixed(3)}  ${what} (${usd.length})\n`);
+      }
+      return 0;
     },
   },
   feedback: {
@@ -311,7 +397,7 @@ export async function main(argv: string[]): Promise<number> {
       process.stdout.write(command.usage);
       return 0;
     }
-    if (positionals.length !== command.positionals) {
+    if (command.positionals !== "any" && positionals.length !== command.positionals) {
       throw new UsageError(
         command.positionals ? `expected ${command.positionals} argument(s)` : `unexpected argument: ${positionals[0]}`,
       );

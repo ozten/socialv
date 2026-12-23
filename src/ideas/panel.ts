@@ -3,12 +3,12 @@
 // pictures of one idea and answer alone. They advise; the owner decides.
 
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runDir, type Config } from "../config.ts";
-import { MissingKeyError, providerKey, withoutProviderKeys } from "../gateway/keys.ts";
-import { Critique, type IdeaVersion, type Panel, type PanelResult, type Seat } from "../schemas/idea.ts";
+import { withoutProviderKeys } from "../gateway/keys.ts";
+import { Critique, IdeaVersion, type Panel, type PanelResult, type Seat } from "../schemas/idea.ts";
 import { readIfExists, sha256, writeAtomic } from "../step/files.ts";
+import { askGemini } from "./gemini.ts";
 import { ideaDir, lastSeen, loadIdea, versionName } from "./store.ts";
 
 /** Adding a critic is a line here; a new provider also needs a caller below. */
@@ -126,19 +126,23 @@ export function runPanel(
   );
 }
 
-/** Judges an idea's current version and writes the panel file beside it. */
-export async function critique(config: Config, run: string, id: string, call: Caller = callers(config), seats = SEATS): Promise<Panel> {
-  const { idea, version, problem } = await loadIdea(config, run, id);
+/**
+ * Judges an idea's current version and writes the panel file beside it. Before there is one, it
+ * judges `<phase>-r<round>.draft.json`: the same file under a name that nobody is shown.
+ */
+export async function critique(config: Config, run: string, id: string, call?: Caller, seats = SEATS): Promise<Panel> {
+  const { idea, version: shown, problem } = await loadIdea(config, run, id);
   if (problem) throw new Error(problem);
-  if (!version) throw new Error(`idea ${id} has no ${versionName(idea)}.json to judge`);
   const brief = await readIfExists(path.join(runDir(config, run), "brief.md"));
   if (brief === null) throw new Error(`run ${run} has no brief.md: the panel judges against it`);
   const dir = ideaDir(config, run, id);
   const file = path.join(dir, versionName(idea));
-  const raw = await readFile(`${file}.json`, "utf8");
+  const raw = await readIfExists(shown ? `${file}.json` : `${file}.draft.json`);
+  if (raw === null) throw new Error(`idea ${id} has no ${versionName(idea)}.json or ${versionName(idea)}.draft.json to judge`);
+  const version = shown ?? IdeaVersion.parse(JSON.parse(raw));
   const before = (await lastSeen(config, run, idea))?.version ?? null;
   const images = picturesOf(version).map((p) => path.join(dir, p));
-  const results = await runPanel({ seats, brief, phase: idea.phase, now: version, before, images, call });
+  const results = await runPanel({ seats, brief, phase: idea.phase, now: version, before, images, call: call ?? callers(config, `${run}/${id} ${versionName(idea)} critics`) });
   const panel: Panel = { v: 1, version_sha256: sha256(raw), at: new Date().toISOString(), results };
   await writeAtomic(`${file}.panel.json`, `${JSON.stringify(panel, null, 2)}\n`);
   return panel;
@@ -172,48 +176,21 @@ export function verdict(panel: Panel): Verdict {
 
 // ----- The providers --------------------------------------------------------------
 
-export function callers(config: Config): Caller {
-  return (seat, asked) => (seat.provider === "gemini" ? askGemini(config, seat, asked) : askClaude(seat, asked));
+/** `purpose` is what Gemini's cost is recorded under. */
+export function callers(config: Config, purpose: string): Caller {
+  return (seat, asked) => (seat.provider === "gemini" ? askGeminiSeat(config, purpose, seat, asked) : askClaude(seat, asked));
 }
 
-interface GeminiResponse {
-  candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
-}
-
-/** The project's own key first: a shell often carries a Gemini key that belongs to something else. */
-export function geminiKey(projectDir: string, env: NodeJS.ProcessEnv = process.env, files?: string[]): string {
-  try {
-    return providerKey("GEMINI_API_KEY", projectDir, {}, files);
-  } catch (error) {
-    if (error instanceof MissingKeyError) return providerKey("GEMINI_API_KEY", projectDir, env, files);
-    throw error;
-  }
-}
-
-async function askGemini(config: Config, seat: Seat, { prompt, images }: Asked): Promise<Answer> {
-  const key = geminiKey(config.projectDir);
-  const parts: unknown[] = [];
-  for (const image of images) {
-    parts.push({ inlineData: { mimeType: "image/jpeg", data: (await smallJpeg(image)).toString("base64") } });
-  }
-  parts.push({ text: prompt });
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${seat.model}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": key, "content-type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts }],
-      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 40_000, ...(seat.temperature === null ? {} : { temperature: seat.temperature }) },
-    }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+async function askGeminiSeat(config: Config, purpose: string, seat: Seat, { prompt, images }: Asked): Promise<Answer> {
+  const { text, tokens } = await askGemini({
+    projectDir: config.projectDir,
+    for: purpose,
+    model: seat.model,
+    prompt,
+    images: await Promise.all(images.map((i) => smallJpeg(i))),
+    temperature: seat.temperature,
   });
-  if (!response.ok) throw new Error(`Gemini answered ${response.status}: ${(await response.text()).slice(0, 300).replaceAll(key, "***")}`);
-  const body = (await response.json()) as GeminiResponse;
-  const candidate = body.candidates?.[0];
-  const text = (candidate?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
-  if (!text) throw new Error(`Gemini gave no answer (${candidate?.finishReason ?? "no candidate"})`);
-  const u = body.usageMetadata ?? {};
-  return { text, tokens: { input: u.promptTokenCount ?? 0, output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) } };
+  return { text, tokens };
 }
 
 /** One answer under the owner's subscription: it may read the pictures, and nothing else is allowed. */
@@ -235,8 +212,8 @@ async function askClaude(seat: Seat, { prompt, images }: Asked): Promise<Answer>
   };
 }
 
-const smallJpeg = (file: string) =>
-  output("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale='min(1024,iw)':-2", "-frames:v", "1", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "3", "-"]);
+export const smallJpeg = (file: string, width = 1024) =>
+  output("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale='min(${width},iw)':-2`, "-frames:v", "1", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "3", "-"]);
 
 function output(command: string, args: string[], input = ""): Promise<Buffer> {
   return new Promise((resolve, reject) => {

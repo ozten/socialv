@@ -4,14 +4,18 @@ Written 2026-12-23. Rewrite or delete this file when it goes stale.
 
 ## Start here
 
-Start the link between the site and this Mac, and keep its output where you will see it.
-It stops when the session that started it ends, and `up` does not start it.
+Start the link between the site and this Mac, and the writer. Keep the output of both where
+you will see it. They stop when the session that started them ends, and `up` does not start
+them.
 
 ```sh
-SOCIALV_PROJECT_DIR=projects/saturday-wash bin/socialv feedback --ideas patio-01
+export SOCIALV_PROJECT_DIR=projects/saturday-wash
+bin/socialv feedback --ideas patio-01
+bin/socialv write --run patio-01
 ```
 
-It shows the ideas to the client and applies what they decide. While it is stopped,
+`write` prints `draft ready: ...` when an idea needs pictures: see "From a draft to the client".
+`feedback` shows the ideas to the client and applies what they decide. While it is stopped,
 decisions wait in S3 and nothing on the site changes. It prints a line for each decision,
 such as `Client greenlit Annual Reviews (pitch)`. No client had decided anything yet when
 this was written. To see where the ideas stand, read `idea.json` in
@@ -32,25 +36,36 @@ they decide. Built so far, with the design of each in `docs/plans/`:
 
 ### Next, in the order proposed to the owner
 
-1. **Writing starts on a decision.** Today a greenlight or a note is recorded, then waits
-   for an agent session. `runs/patio-01/tools/develop.mts` runs one phase's loop by hand:
-   two drafts, the panel, two rewrites. Pictures are made after it with `tools/img.py`. It
-   spends prepaid Gemini credit that no cost log records, so it needs a daily limit.
+1. **Pictures and the version file without an agent.** Writing now starts on a decision
+   (`socialv write`), and stops at a finished draft.
 2. **Tell the client's people that something is waiting.** Telegram reaches only the owner.
 3. **From a greenlit storyboard to a render plan.** By hand today.
 4. **The fixing agent.** A "Fix it" on a video becomes a task for `editor` in
    `feedback/<client>`, and nothing claims it. Step 3 of the approval feed design.
 
-### Asked, and not answered yet
+### What the owner decided on 2026-12-23
 
-- May the automatic writing be built now, switched off until there is a daily limit?
-- What is the daily limit for Gemini?
-- The email addresses of the client's two people. Nobody has checked who is in
-  `VIBE_ACCESS`, and the second person probably has no access. Each needs a Clerk
-  invitation and an entry there, then a deploy.
-- May up to 8 pictures and one round of critics be made for The Shed Is Right There? The
-  price is unknown: log what it uses.
-- The owner had decided to see a fixed video before the client does. Does that still hold?
+- Automatic writing: yes. Gemini may cost $5 a day (`gemini.day_usd` in the project's
+  `socialv.json`).
+- For now the owner looks at each new version, in the session that is running, before the
+  client does. The same goes for fixed videos. Later they want to be out of the loop.
+- The client's people share one email address, which already has access.
+
+### From a draft to the client
+
+1. Read `ideas/<id>/drafts-<phase>-r<round>/best.json` against the product label in `brief.md`
+   and the client's notes.
+2. Make the pictures with `bin/socialv picture`, and look at each. To hold a pose across
+   places, make one picture and ask for "Image 2 again" with only the world changed.
+3. Write `<phase>-r<round>.draft.json` (`IdeaVersion`), with `changed` written for the client.
+   Nobody is shown that name. `bin/socialv critique` judges it.
+4. Show the owner. When they agree, rename it to `<phase>-r<round>.json`: **the client sees it
+   within half a minute.** The critics' file still fits, because the text is the same.
+
+`bin/socialv gemini-cost` shows what Gemini cost, by day and purpose. Measured so far: a picture
+$0.05 to $0.08, a round of critics $0.21 without pictures and $0.29 with six. A writing loop
+should be about $0.85: no whole one has been measured. `tools/develop.mts`, `img.py` and `neon.py`
+in `runs/patio-01/` are the old way, and spend without a record or a limit: do not use them.
 
 ## Where the ideas are
 
@@ -59,14 +74,10 @@ they decide. Built so far, with the design of each in `docs/plans/`:
 | Annual Reviews (`furniture-reviews`) | Pitch, waiting for a decision |
 | The Carport (`carport-eviction`) | Pitch, waiting for a decision |
 | Brutal October (`california-winter-parka`) | Pitch, waiting for a decision |
-| The Shed Is Right There (`the-long-carry`) | Needs visual round 1. The writing is done, in `drafts-visual-r1/best.json`; it needs pictures. "After the loop" in `docs/video-production-notes.md` says how |
+| The Shed Is Right There (`the-long-carry`) | Visual round 1 is ready in `visual-r1.draft.json` and waits for the owner to look. The oak picture's light should be more amber: fix it at the storyboard |
 | One Dollar (`sold-to-me`) | Storyboard greenlit. Two cuts are in `runs/one-dollar-01/renders/cuts/`; whether the owner has watched them is not recorded |
 | Let Set Five Minutes (`five-minute-vultures`) | Made: it is the published Vulture Timer |
 | The Last Chair, Five Chairs | Archived |
-
-**A new `<phase>-r<round>.json` is in front of the client within half a minute of being
-written, with nobody looking first.** Make the pictures before writing it, check it against
-the product label in `brief.md`, and write `changed` for the client, not the owner.
 
 ## What exists
 
@@ -79,6 +90,8 @@ the product label in `brief.md`, and write `changed` for the client, not the own
 | Video feed and archive | `web/app/videos/` |
 | Decisions: rules, S3 | `web/lib/decisions.ts`, `web/lib/decision-store.ts`; the site and the Mac both use them |
 | The link on this Mac | `src/feedback/index.ts` (videos), `src/feedback/ideas.ts` (ideas) |
+| Writing on a decision | `src/ideas/writer.ts` |
+| Gemini: calls, prices, the daily limit | `src/ideas/gemini.ts`; the record is `.socialv/gemini.jsonl` in the project |
 | Idea reviews on the board | `src/ideas/desk.ts` |
 | Who sees what | `web/lib/access.ts`, `web/lib/session.ts` |
 | AWS setup, already run | `web/infra/aws.sh`: bucket `vibedirector-media`, role `vibedirector-web` |

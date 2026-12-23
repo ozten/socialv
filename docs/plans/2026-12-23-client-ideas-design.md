@@ -31,9 +31,9 @@ so write it for the client.
 
 - **A new version is visible to the client within half a minute of being written.** Nobody
   looks at it first: check the label's limits before writing the file.
-- **Writing the next version is still started by hand** (`runs/<run>/tools/develop.mts`, then
-  pictures). A greenlight waits until an agent session runs. Next to build: writers as roles
-  that start on a decision.
+- **Writing starts on a decision, and stops at a draft.** `socialv write` runs the loop within
+  a daily limit for Gemini. Pictures and the version file are still made by an agent session,
+  and for now the owner looks before the client does (`<phase>-r<round>.draft.json`).
 - **Nobody tells the client that something is waiting.** Telegram reaches only the owner.
 - **Greenlit to video is by hand**, and spending still needs the owner's approval.
 - **This Mac must be on**, with `feedback` running.
