@@ -74,7 +74,7 @@ in `runs/patio-01/` are the old way, and spend without a record or a limit: do n
 | Annual Reviews (`furniture-reviews`) | Pitch, waiting for a decision |
 | The Carport (`carport-eviction`) | Pitch, waiting for a decision |
 | Brutal October (`california-winter-parka`) | Pitch, waiting for a decision |
-| The Shed Is Right There (`the-long-carry`) | Visual round 1 is ready in `visual-r1.draft.json` and waits for the owner to look. The oak picture's light should be more amber: fix it at the storyboard |
+| The Shed Is Right There (`the-long-carry`) | Visual round 1, waiting for a decision: the owner agreed to show it. The oak picture's light should be more amber: fix it at the storyboard |
 | One Dollar (`sold-to-me`) | Storyboard greenlit. Two cuts are in `runs/one-dollar-01/renders/cuts/`; whether the owner has watched them is not recorded |
 | Let Set Five Minutes (`five-minute-vultures`) | Made: it is the published Vulture Timer |
 | The Last Chair, Five Chairs | Archived |
