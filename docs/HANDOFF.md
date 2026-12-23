@@ -4,8 +4,8 @@ Written 2026-12-23. Rewrite or delete this file when it goes stale.
 
 ## Start here
 
-Start the link between the site and this Mac, and the writer. Keep the output of both where
-you will see it. They stop when the session that started them ends, and `up` does not start
+Start the link between the site and this Mac, and the writer, with their output in files. Do
+not watch them: the owner does not want tokens spent on that, and will come and ask. They stop when the session that started them ends, and `up` does not start
 them.
 
 ```sh
