@@ -10,7 +10,9 @@ h1, h2, p { margin: 0; }
 .feed-page { position: relative; height: 100dvh; background: #000; color: #fff; color-scheme: dark; }
 .feed-page > header { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: calc(.75rem + env(safe-area-inset-top)) 1rem .75rem; pointer-events: none; }
 .feed-page > header > * { pointer-events: auto; }
-.feed-page > header > h1 { font-size: 1rem; text-shadow: 0 1px 4px #000; }
+.feed-page > header > nav { display: flex; gap: 1.25rem; }
+.feed-page > header a { padding: .5rem 0; color: #fff; text-decoration: none; text-shadow: 0 1px 4px #000; opacity: .75; }
+.feed-page > header a[aria-current] { opacity: 1; font-weight: 700; text-decoration: underline; text-underline-offset: .35rem; }
 .empty { height: 100%; display: grid; place-content: center; padding: 1.5rem; text-align: center; }
 .feed { height: 100%; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
 .card { height: 100dvh; max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; scroll-snap-align: start; scroll-snap-stop: always; }
@@ -30,6 +32,7 @@ h1, h2, p { margin: 0; }
 .panel button:disabled { opacity: .5; cursor: default; }
 .panel .yes { border-color: transparent; background: var(--accent); }
 .choices { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; }
+.choices > :only-child { grid-column: 1 / -1; }
 .answered { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.9rem; }
 .answered p { overflow-wrap: anywhere; max-height: 6rem; overflow-y: auto; }
 .fix { display: grid; gap: .6rem; }

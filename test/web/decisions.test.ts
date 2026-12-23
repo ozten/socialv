@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canSee, parseKey } from "../../web/lib/access.ts";
-import { decisionKey, newId, parseDecisionKey, parseRequest, settledKey, standing, type Decision } from "../../web/lib/decisions.ts";
+import { archivedKey, decisionKey, newId, parseDecisionKey, parseRequest, settledKey, standing, type Decision } from "../../web/lib/decisions.ts";
 
 const etag = "c65af817c5bdcee877b6a855adcf20da-4";
 const video = "saturday-wash/Tire Ad.mp4";
@@ -14,7 +14,8 @@ describe("decisions", () => {
     const key = decisionKey(make(1));
     expect(parseDecisionKey(key)).toMatchObject({ client: "saturday-wash", etag });
     expect(parseDecisionKey(settledKey(key))).toBeNull();
-    for (const k of [key, settledKey(key)]) {
+    expect(parseDecisionKey(archivedKey("saturday-wash", etag))).toBeNull();
+    for (const k of [key, settledKey(key), archivedKey("saturday-wash", etag)]) {
       expect(parseKey(k)).toBeNull();
       expect(canSee("*", k)).toBe(false);
     }

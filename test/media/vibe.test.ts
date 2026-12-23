@@ -20,7 +20,7 @@ async function vibe(argv: string[], keys: string[] = [], headError = "An error o
   const aws: Aws = async (args) => {
     if (args[1] === "head-object") {
       const found = keys.includes(args[args.indexOf("--key") + 1]!);
-      return { code: found ? 0 : 254, stdout: "", stderr: found ? "" : headError };
+      return { code: found ? 0 : 254, stdout: found ? `"${"a".repeat(32)}"\n` : "", stderr: found ? "" : headError };
     }
     changes.push(args);
     return { code: 0, stdout: "", stderr: "" };
@@ -70,4 +70,13 @@ it("records the run a cut came from", async () => {
   const args = changes[0]!;
   expect(JSON.parse(args[args.indexOf("--metadata") + 1]!)).toEqual({ run: "tire-ad-01", cut: "renders%2Fcuts%2F%C3%A9%201.mp4" });
   expect((await vibe(["push", "saturday-wash", file])).changes[0]).not.toContain("--metadata");
+});
+
+it("archives the cut that is there now, and nothing when a name is wrong", async () => {
+  const keys = ["saturday-wash/Tire Ad.mp4"];
+  const r = await vibe(["archive", "saturday-wash", "Tire Ad.mp4"], keys);
+  expect(r.code).toBe(0);
+  expect(r.changes).toHaveLength(1);
+  expect(r.changes[0]).toContain(`_decisions/saturday-wash/${"a".repeat(32)}/archived.json`);
+  expect(await vibe(["archive", "saturday-wash", "Tire Ad.mp4", "Other.mp4"], keys)).toMatchObject({ code: 2, changes: [] });
 });

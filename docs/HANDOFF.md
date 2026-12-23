@@ -30,7 +30,7 @@ brings decisions to the board and Telegram. Design, and what step 3 should do:
 | Decisions to the board | `src/feedback/`; tests in `test/feedback/` |
 | Who sees what | `web/lib/access.ts` (no network), `web/lib/session.ts`; tests in `test/web/` |
 | S3 lists and links | `web/lib/media.ts` |
-| Pages | `web/app/`: `/`, `/sign-in`, `/videos`, `/videos/file` |
+| Pages | `web/app/`: `/`, `/sign-in`, `/videos`, `/videos/archive`, `/videos/file` |
 | AWS setup, already run | `web/infra/aws.sh`: bucket `vibedirector-media`, role `vibedirector-web` |
 
 - Vercel project `vibedirector`, in the owner's personal team. It is not connected to
@@ -41,7 +41,7 @@ brings decisions to the board and Telegram. Design, and what step 3 should do:
 - Clerk app VibeDirector: invite-only; magic link, or an emailed code. No passwords.
   The link must be opened in the browser that asked for it. The owner and the client
   both have accounts. The `vercel` and `clerk` programs are logged in on this Mac.
-- In the bucket: `saturday-wash/Tire Ad.mp4` and `saturday-wash/Vulture Timer.mp4`.
+- In the bucket: `saturday-wash/Tire Ad.mp4` and `saturday-wash/Vulture Timer.mp4`, both published and in the archive.
 
 ### Things that will trip you
 

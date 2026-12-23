@@ -19,6 +19,9 @@ approve each or say what to fix.
 - "Fix it" offers "Wrong info", "Too salesy" and "Doesn't sound like me", with a line of
   text that can be left empty.
 - An approval can be undone at any time. A fix can be undone until this Mac takes it.
+- A client's download moves the cut to the archive (`/videos/archive`), where it can still be
+  watched, downloaded and sent for a fix. `vibe archive` does the same by hand. The mark is
+  `_decisions/<client>/<etag>/archived.json`, so a new cut comes back for review.
 - `POST /videos/decisions` checks who is asking, that they may see the video, and that
   its ETag is still the one they watched. If a new cut has replaced it, the page loads that.
 

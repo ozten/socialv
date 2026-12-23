@@ -9,11 +9,15 @@ Clerk, files in a private S3 bucket.
 bin/vibe push saturday-wash path/to/cut.mp4 --name "One Dollar.mp4"
 bin/vibe ls
 bin/vibe rm saturday-wash "One Dollar.mp4"
+bin/vibe archive saturday-wash "One Dollar.mp4"
 ```
 
 It uses the `aws` program and its default account; `AWS_PROFILE` picks another. The
 video is on the site at once, with no deploy. Push a cut from its run folder
 (`runs/<run>/...`), so that a fix knows what it was made from.
+
+A video moves from "To review" to "Archive" when the client downloads it, or with
+`vibe archive`. The mark belongs to that cut, so a new one comes back for review.
 
 ## Hearing back
 

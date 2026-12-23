@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { archivedKey, bareEtag } from "../../web/lib/decisions.ts";
 
 const USAGE = `vibe: puts videos on vibedirector.app for a client to download
 
@@ -13,6 +14,7 @@ Usage:
   vibe push <client> <file>... [--name <name>] [--replace]
   vibe ls [client]
   vibe rm <client> <name>
+  vibe archive <client> <name>...   move videos to the client's archive on the site
 
   <client>          the client's folder, such as saturday-wash
   --name <name>     the name the client sees; one file only. The extension can be left out
@@ -82,12 +84,14 @@ export async function main(
   const region = ["--region", env.VIBE_REGION ?? "us-west-2"];
   const site = env.VIBE_SITE ?? "https://vibedirector.app";
 
-  const exists = async (key: string): Promise<boolean> => {
-    const r = await aws(["s3api", "head-object", "--bucket", bucket, "--key", key, ...region]);
-    if (r.code === 0) return true;
-    if (/\b404\b/.test(r.stderr)) return false;
+  /** The object's ETag, or null when it is not there. */
+  const etag = async (key: string): Promise<string | null> => {
+    const r = await aws(["s3api", "head-object", "--bucket", bucket, "--key", key, "--query", "ETag", "--output", "text", ...region]);
+    if (r.code === 0) return bareEtag(r.stdout.trim());
+    if (/\b404\b/.test(r.stderr)) return null;
     throw new Error(r.stderr.trim() || "aws failed");
   };
+  const exists = async (key: string) => (await etag(key)) !== null;
 
   try {
     const { values, positionals } = parse(argv);
@@ -141,6 +145,21 @@ export async function main(
       const r = await aws(["s3api", "delete-object", "--bucket", bucket, "--key", key, ...region]);
       if (r.code !== 0) throw new Error(r.stderr.trim());
       out(`removed ${key}\n`);
+      return 0;
+    }
+    if (command === "archive") {
+      const who = client(rest[0]);
+      const names = rest.slice(1).map(videoName);
+      if (names.length === 0) throw new UsageError("name at least one video");
+      const cuts = await Promise.all(names.map(async (name) => ({ name, tag: await etag(`${who}/${name}`) })));
+      const missing = cuts.find((c) => c.tag === null);
+      if (missing) throw new UsageError(`no such video: ${who}/${missing.name}`);
+      for (const { name, tag } of cuts) {
+        // An empty file is enough: the site only looks for its name.
+        const r = await aws(["s3api", "put-object", "--bucket", bucket, "--key", archivedKey(who, tag!), ...region]);
+        if (r.code !== 0) throw new Error(r.stderr.trim());
+        out(`archived ${who}/${name}\n`);
+      }
       return 0;
     }
     throw new UsageError(`unknown command "${command}"`);

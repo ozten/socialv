@@ -12,11 +12,21 @@ export interface Item {
   standing: Standing | null;
 }
 
+/** Where the videos are shown. In the archive there is nothing left to approve. */
+export type Place = "review" | "archive";
+
 const link = (key: string, how: string) => `/videos/file?${new URLSearchParams({ key, how })}`;
 /** How far to the right a swipe must go to approve, in pixels. */
 const SWIPE = 110;
 
-export function Feed({ items }: { items: Item[] }) {
+interface FeedProps {
+  items: Item[];
+  place: Place;
+  /** Whether this person's downloads move a video to the archive. */
+  archives: boolean;
+}
+
+export function Feed({ items, place, archives }: FeedProps) {
   const [active, setActive] = useState(0);
   // Browsers play a video by themselves only without sound. One tap turns it on for all of them.
   const [sound, setSound] = useState(false);
@@ -39,6 +49,8 @@ export function Feed({ items }: { items: Item[] }) {
         <Card
           key={`${item.video} ${item.etag}`}
           item={item}
+          place={place}
+          archives={archives}
           index={i}
           active={i === active}
           near={Math.abs(i - active) <= 1}
@@ -52,6 +64,8 @@ export function Feed({ items }: { items: Item[] }) {
 
 interface CardProps {
   item: Item;
+  place: Place;
+  archives: boolean;
   index: number;
   active: boolean;
   near: boolean;
@@ -59,7 +73,7 @@ interface CardProps {
   onSound: (on: boolean) => void;
 }
 
-function Card({ item, index, active, near, sound, onSound }: CardProps) {
+function Card({ item, place, archives, index, active, near, sound, onSound }: CardProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const loaded = useRef(0);
@@ -116,7 +130,7 @@ function Card({ item, index, active, near, sound, onSound }: CardProps) {
   }
   const approve = () => send({ action: "decide", kind: "approve" });
 
-  const canSwipe = standing === null && !fixing && !busy;
+  const canSwipe = place === "review" && standing === null && !fixing && !busy;
   function down(e: PointerEvent) {
     if (canSwipe && e.isPrimary && e.pointerType !== "mouse") start.current = { x: e.clientX, y: e.clientY };
   }
@@ -201,7 +215,12 @@ function Card({ item, index, active, near, sound, onSound }: CardProps) {
             <h2>{item.title}</h2>
             <p>{item.about}</p>
           </div>
-          <a href={link(item.video, "download")}>Download</a>
+          <a
+            href={link(item.video, "download")}
+            onClick={() => place === "review" && archives && setMessage("Downloading. You will find it in your archive from now on.")}
+          >
+            Download
+          </a>
         </div>
         {standing ? (
           <div className="answered">
@@ -228,9 +247,11 @@ function Card({ item, index, active, near, sound, onSound }: CardProps) {
             <button type="button" disabled={busy} onClick={() => setFixing(true)}>
               Fix it
             </button>
-            <button type="button" className="yes" disabled={busy} onClick={approve}>
-              Approve
-            </button>
+            {place === "review" && (
+              <button type="button" className="yes" disabled={busy} onClick={approve}>
+                Approve
+              </button>
+            )}
           </div>
         )}
         <p className="message" role="status">

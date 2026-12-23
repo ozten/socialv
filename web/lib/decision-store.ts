@@ -2,6 +2,7 @@
 
 import { GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import {
+  archivedKey,
   bareEtag,
   DECISIONS,
   decisionKey,
@@ -30,6 +31,9 @@ export interface DecisionStore {
   keys(client: string): Promise<string[]>;
   read(key: string): Promise<Decision>;
   standing(video: string, client: string, etag: string): Promise<Standing | null>;
+  /** The same, and whether the cut is in the archive. */
+  review(video: string, client: string, etag: string): Promise<{ standing: Standing | null; archived: boolean }>;
+  archive(client: string, etag: string): Promise<void>;
 }
 
 const status = (error: unknown) => (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
@@ -84,19 +88,23 @@ export function decisionStore(s3: S3Client, bucket: string): DecisionStore {
     },
     keys: (client) => list(`${DECISIONS}${client}/`),
     read: (key) => json<Decision>(key),
-    async standing(video, client, etag) {
+    standing: async (video, client, etag) => (await store.review(video, client, etag)).standing,
+    async archive(client, etag) {
+      await create(archivedKey(client, etag), { at: new Date().toISOString() });
+    },
+    async review(video, client, etag) {
       const keys = await list(decisionPrefix(client, etag));
-      const settled = new Set(keys);
+      const there = new Set(keys);
       const all = await Promise.all(
         keys
           .filter((key) => parseDecisionKey(key))
           .map(async (key) => ({
             decision: await json<Decision>(key),
-            settled: settled.has(settledKey(key)) ? await json<Settled>(settledKey(key)) : null,
+            settled: there.has(settledKey(key)) ? await json<Settled>(settledKey(key)) : null,
           })),
       );
       // The same file can be there under two names.
-      return standing(all.filter((d) => d.decision.video === video));
+      return { standing: standing(all.filter((d) => d.decision.video === video)), archived: there.has(archivedKey(client, etag)) };
     },
   };
   return store;

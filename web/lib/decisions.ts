@@ -4,6 +4,7 @@
 // Every decision is a file of its own that is never changed:
 //   _decisions/<client>/<etag>/<id>.json         the decision
 //   _decisions/<client>/<etag>/<id>.settled.json what became of it: undone, or work started
+//   _decisions/<client>/<etag>/archived.json     the cut was downloaded, or `vibe archive` put it away
 // The ETag names the exact cut, so a decision never carries over to a new one. Only the
 // first writer can create the settled file, so an undo and a start cannot both win.
 // No client's name can start with an underscore, so none of this is taken for a video.
@@ -54,6 +55,8 @@ export function newId(now = new Date(), random = crypto.randomUUID()): string {
 export function decisionPrefix(client: string, etag: string): string {
   return `${DECISIONS}${client}/${etag}/`;
 }
+/** There once the cut belongs in the archive. */
+export const archivedKey = (client: string, etag: string) => `${decisionPrefix(client, etag)}archived.json`;
 export const decisionKey = (d: { video: string; etag: string; id: string }) =>
   `${decisionPrefix(parseKey(d.video)!.client, d.etag)}${d.id}.json`;
 export const settledKey = (key: string) => key.replace(/\.json$/, ".settled.json");

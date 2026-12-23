@@ -28,6 +28,8 @@ function memory(metadata: Record<string, string> = {}) {
     keys: async (client) => [...files.keys()].filter((k) => k.startsWith(`_decisions/${client}/`)),
     read: async (key) => files.get(key) as Decision,
     standing: async () => null,
+    review: async () => ({ standing: null, archived: false }),
+    archive: async () => {},
   };
   return store;
 }
